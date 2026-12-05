@@ -35,6 +35,13 @@ public static partial class FieldRegistry
             EnumMask<NpcConfiguration.Flag>(),
             mergers);
 
+        AddFlagMerge<INpc, INpcGetter>(
+            bindings, settings.NPC_.ConfigurationTemplateFlagsMerge,
+            "NPC_.Configuration.TemplateFlags",
+            record => (ulong)record.Configuration.TemplateFlags,
+            (record, value) => record.Configuration.TemplateFlags = (NpcConfiguration.TemplateFlag)value,
+            EnumMask<NpcConfiguration.TemplateFlag>(), mergers);
+
         RegisterBipedBodyTemplateFlags(bindings, settings, mergers);
     }
 

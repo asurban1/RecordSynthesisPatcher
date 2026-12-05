@@ -75,6 +75,15 @@ changed winning values in the other fields. All three options default to off.
 
 ## Configuration
 
+NPC_ ACBS Configuration supports independent forwarding of Magicka Offset,
+Stamina Offset, Health Offset, Level, Calc Min Level, Calc Max Level, Speed
+Multiplier, Disposition Base (unused), and Bleedout Override. Level forwards
+its fixed-level or player-level-multiplier mode and value together. Other ACBS
+members and unrelated winning NPC edits are preserved. Zero and negative
+values remain meaningful. Configuration Template Flags merge bit by bit,
+alongside the existing Configuration Flags merge option. All new options are
+disabled by default.
+
 CELL flag merging excludes **Is Interior Cell**: this bit describes the record's
 structural placement and is preserved from the winner. Other supported CELL
 flags still merge normally. RSP checks all output interior CELL groups before

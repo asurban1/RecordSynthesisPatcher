@@ -2154,8 +2154,38 @@ public sealed partial class NpcForwardingSettings
     [SynthesisOrder]
     public bool CombatStyle = false;
     [SynthesisOrder]
+    [SynthesisSettingName("Configuration Bleedout Override")]
+    public bool ConfigurationBleedoutOverride = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("Configuration Calc Max Level")]
+    public bool ConfigurationCalcMaxLevel = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("Configuration Calc Min Level")]
+    public bool ConfigurationCalcMinLevel = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("Configuration Disposition Base")]
+    public bool ConfigurationDispositionBase = false;
+    [SynthesisOrder]
     [SynthesisSettingName("Configuration Flags — [ MERGE ]")]
     public bool ConfigurationFlagsMerge = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("Configuration Health Offset")]
+    public bool ConfigurationHealthOffset = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("Configuration Level")]
+    public bool ConfigurationLevel = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("Configuration Magicka Offset")]
+    public bool ConfigurationMagickaOffset = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("Configuration Speed Multiplier")]
+    public bool ConfigurationSpeedMultiplier = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("Configuration Stamina Offset")]
+    public bool ConfigurationStaminaOffset = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("Configuration Template Flags — [ MERGE ]")]
+    public bool ConfigurationTemplateFlagsMerge = false;
     [SynthesisOrder]
     public bool CrimeFaction = false;
     [SynthesisOrder]
