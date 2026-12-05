@@ -94,7 +94,10 @@ public static partial class FieldRegistry
                 record.Items ??= new ExtendedList<ContainerEntry>();
                 record.Items.Add(entry.DeepCopy());
             },
-            mergers);
+            mergers,
+            preserveMultiplicity: true,
+            getQuantity: entry => entry.Item.Count,
+            withQuantity: CopyItemWithQuantity);
 
         AddMerge<IFaction, IFactionGetter, IRelationGetter>(
             bindings, settings.FACT.RelationsMerge, "FACT.Relations",
@@ -175,7 +178,9 @@ public static partial class FieldRegistry
                 record.Items.Add(entry.DeepCopy());
             },
             mergers,
-            preserveMultiplicity: true);
+            preserveMultiplicity: true,
+            getQuantity: entry => entry.Item.Count,
+            withQuantity: CopyItemWithQuantity);
 
         AddMerge<IFormList, IFormListGetter, IFormLinkGetter<ISkyrimMajorRecordGetter>>(
             bindings, settings.FLST.ItemsMerge, "FLST.Items",
@@ -301,7 +306,10 @@ public static partial class FieldRegistry
                 record.Items ??= new ExtendedList<ContainerEntry>();
                 record.Items.Add(entry.DeepCopy());
             },
-            mergers);
+            mergers,
+            preserveMultiplicity: true,
+            getQuantity: entry => entry.Item.Count,
+            withQuantity: CopyItemWithQuantity);
 
         AddKeywordMerge<INpc, INpcGetter>(
             bindings, settings.NPC_.KeywordsMerge, "NPC_.Keywords",
@@ -385,6 +393,13 @@ public static partial class FieldRegistry
             mergers);
 
         RegisterAdditionalKeywordMerging(bindings, settings, mergers);
+    }
+
+    private static IContainerEntryGetter CopyItemWithQuantity(IContainerEntryGetter entry, int quantity)
+    {
+        var copy = entry.DeepCopy();
+        copy.Item.Count = quantity;
+        return copy;
     }
 
     private static void AddKeywordMerge<TRecord, TGetter>(

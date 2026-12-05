@@ -129,7 +129,9 @@ public static partial class FieldRegistry
         Action<TRecord> clear,
         Action<TRecord, TEntry> add,
         IReadOnlyList<IMergingActionModule> mergers,
-        bool preserveMultiplicity = false)
+        bool preserveMultiplicity = false,
+        Func<TEntry, int>? getQuantity = null,
+        Func<TEntry, int, TEntry>? withQuantity = null)
         where TRecord : class, IMajorRecord, TGetter
         where TGetter : class, IMajorRecordGetter
     {
@@ -143,7 +145,9 @@ public static partial class FieldRegistry
             key => key is FormKey formKey && !formKey.IsNull,
             clear,
             add,
-            preserveMultiplicity);
+            preserveMultiplicity,
+            getQuantity,
+            withQuantity);
 
         foreach (var merger in mergers)
         {

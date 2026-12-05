@@ -76,7 +76,9 @@ public sealed class MergeField<TRecord, TGetter, TEntry>
         Func<object?, bool> isValidKey,
         Action<TRecord> clear,
         Action<TRecord, TEntry> add,
-        bool preserveMultiplicity = false)
+        bool preserveMultiplicity = false,
+        Func<TEntry, int>? getQuantity = null,
+        Func<TEntry, int, TEntry>? withQuantity = null)
     {
         Name = name;
         Read = read;
@@ -85,6 +87,8 @@ public sealed class MergeField<TRecord, TGetter, TEntry>
         Clear = clear;
         Add = add;
         PreserveMultiplicity = preserveMultiplicity;
+        GetQuantity = getQuantity;
+        WithQuantity = withQuantity;
     }
 
     public string Name { get; }
@@ -94,6 +98,8 @@ public sealed class MergeField<TRecord, TGetter, TEntry>
     public Action<TRecord> Clear { get; }
     public Action<TRecord, TEntry> Add { get; }
     public bool PreserveMultiplicity { get; }
+    public Func<TEntry, int>? GetQuantity { get; }
+    public Func<TEntry, int, TEntry>? WithQuantity { get; }
 }
 
 public sealed class FlagMergeField<TRecord, TGetter>

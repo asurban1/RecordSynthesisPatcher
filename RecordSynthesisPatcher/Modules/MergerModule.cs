@@ -41,12 +41,15 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
             foreach (TEntry entry in winningEntries)
             {
                 object? key = field.GetKey(entry);
-                if (!field.IsValidKey(key) ||
-                    !changes.Removals.Contains(
-                        GetResolutionKey(key!, occurrences)))
+                if (!field.IsValidKey(key))
                 {
                     field.Add(patchRecord, entry);
+                    continue;
                 }
+                object resolutionKey = GetResolutionKey(key!, occurrences);
+                if (!changes.Removals.Contains(resolutionKey))
+                    field.Add(patchRecord, changes.Replacements.TryGetValue(resolutionKey, out TEntry? replacement)
+                        ? replacement : entry);
             }
         }
 
@@ -64,10 +67,11 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
         totals.UpdatedRecords++;
         totals.AddedEntries += changes.Additions.Count;
         totals.RemovedEntries += changes.Removals.Count;
+        totals.UpdatedQuantities += changes.Replacements.Count;
 
         LogChanges(
             item, field.Name,
-            changes.Additions.Count, changes.Removals.Count);
+            changes.Additions.Count, changes.Removals.Count, changes.Replacements.Count);
     }
 
     public override void Complete(PatcherServices services)
@@ -80,7 +84,8 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
             Console.WriteLine(
                 $"{entry.Key}: {entry.Value.UpdatedRecords:N0} records updated, " +
                 $"{entry.Value.AddedEntries:N0} entries added, " +
-                $"{entry.Value.RemovedEntries:N0} entries removed.");
+                $"{entry.Value.RemovedEntries:N0} entries removed, " +
+                $"{entry.Value.UpdatedQuantities:N0} quantities updated.");
         }
     }
 
@@ -133,26 +138,37 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
 
         var removals = new HashSet<object>();
         var additions = new List<Addition<TEntry>>();
+        var replacements = new Dictionary<object, TEntry>();
 
         foreach (object key in allKeys)
         {
-            BranchValueResolution<bool> resolution =
+            BranchValueResolution<EntryState> resolution =
                 BranchValueResolver.Resolve(
                     item,
-                    plugin => entriesByPlugin[plugin]
-                        .Entries.ContainsKey(key),
-                    EqualityComparer<bool>.Default);
+                    plugin => entriesByPlugin[plugin].Entries.TryGetValue(key, out var entry)
+                        ? new EntryState(true, field.GetQuantity?.Invoke(entry.Entry) ?? 0)
+                        : default,
+                    EqualityComparer<EntryState>.Default);
 
             if (resolution.Status != BranchValueResolutionStatus.Selected)
                 continue;
 
-            if (resolution.Value)
+            if (resolution.Value.Present)
             {
                 ModKey sourcePlugin =
                     item.Contexts[resolution.SourceIndex].ModKey;
                 if (!entriesByPlugin[sourcePlugin].Entries.TryGetValue(
                         key, out OrderedEntry<TEntry>? sourceEntry))
                 {
+                    continue;
+                }
+
+                if (field.WithQuantity is not null &&
+                    entriesByPlugin[item.WinningPlugin].Entries.TryGetValue(key, out var winningEntry))
+                {
+                    // Update count only; preserve the winning occurrence's
+                    // ownership/extra data and position in the list.
+                    replacements[key] = field.WithQuantity(winningEntry.Entry, resolution.Value.Quantity);
                     continue;
                 }
 
@@ -167,7 +183,7 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
             }
         }
 
-        if (additions.Count == 0 && removals.Count == 0)
+        if (additions.Count == 0 && removals.Count == 0 && replacements.Count == 0)
             return null;
 
         additions.Sort(static (left, right) =>
@@ -178,7 +194,7 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
                 : left.SourceOrder.CompareTo(right.SourceOrder);
         });
 
-        return new MergeChanges<TEntry>(additions, removals);
+        return new MergeChanges<TEntry>(additions, removals, replacements);
     }
 
     private static object GetResolutionKey(
@@ -197,7 +213,8 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
         RecordWorkItem<TRecord, TGetter> item,
         string field,
         int additions,
-        int removals)
+        int removals,
+        int quantities)
         where TRecord : class, IMajorRecord, TGetter
         where TGetter : class, IMajorRecordGetter
     {
@@ -207,7 +224,7 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
         Console.WriteLine(
             $"{field}: {item.Winner.FormKey} " +
             $"winner={item.WinningPlugin} " +
-            $"added={additions:N0} removed={removals:N0}");
+            $"added={additions:N0} removed={removals:N0} quantities={quantities:N0}");
     }
 
     private sealed record EntryMap<TEntry>(
@@ -226,12 +243,16 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
 
     private sealed record MergeChanges<TEntry>(
         List<Addition<TEntry>> Additions,
-        HashSet<object> Removals);
+        HashSet<object> Removals,
+        Dictionary<object, TEntry> Replacements);
+
+    private readonly record struct EntryState(bool Present, int Quantity);
 
     private sealed class FieldTotals
     {
         public int UpdatedRecords { get; set; }
         public int AddedEntries { get; set; }
         public int RemovedEntries { get; set; }
+        public int UpdatedQuantities { get; set; }
     }
 }

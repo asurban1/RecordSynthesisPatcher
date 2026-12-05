@@ -75,6 +75,15 @@ changed winning values in the other fields. All three options default to off.
 
 ## Configuration
 
+CONT Items, NPC_ Items, and COBJ recipe Items merge quantities as well as
+presence. Repeated copies of an item are matched by occurrence order within
+each plugin; each occurrence's quantity resolves through the branch rules.
+A quantity change replaces that occurrence's count rather than adding the old
+and new quantities together. Separate duplicate occurrences remain separate.
+Quantity replacements retain the winning entry's other data and list position;
+new entries copy their source data. Explicit removals and descendant reversions
+remain respected. These use the existing Items Merge options.
+
 LVLI entry merging preserves duplicate occurrences, including extra copies
 added by independent plugins. Shared copies are not summed across plugins:
 each occurrence is resolved through the existing branch rules. Winning order
