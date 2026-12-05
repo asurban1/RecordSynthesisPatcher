@@ -217,7 +217,8 @@ public static partial class FieldRegistry
                 record.Entries ??= new ExtendedList<LeveledItemEntry>();
                 record.Entries.Add(entry.DeepCopy());
             },
-            mergers);
+            mergers,
+            preserveMultiplicity: true);
 
         AddMergeByKey<ILeveledNpc, ILeveledNpcGetter, ILeveledNpcEntryGetter, LeveledEntryKey?>(
             bindings, settings.LVLN.EntriesMerge, "LVLN.Entries",

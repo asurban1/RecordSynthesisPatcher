@@ -75,6 +75,13 @@ changed winning values in the other fields. All three options default to off.
 
 ## Configuration
 
+LVLI entry merging preserves duplicate occurrences, including extra copies
+added by independent plugins. Shared copies are not summed across plugins:
+each occurrence is resolved through the existing branch rules. Winning order
+and entry data are retained, surviving extra occurrences are appended, and
+descendant removals remain respected. This uses the existing Entries Merge
+option; LVLN and LVSP behavior is unchanged.
+
 REFR/ACHR rotation comparisons tolerate differences up to 0.000001 radians
 (about 0.000057 degrees), so floating-point resave noise does not block a
 meaningful earlier rotation edit. This tolerance applies only to the winner
