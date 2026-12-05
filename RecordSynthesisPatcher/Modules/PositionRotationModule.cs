@@ -295,10 +295,23 @@ public sealed class PositionRotationModule : PatcherModule,
                 0);
         }
 
+        // Tolerance opens the winner gate only. Source decisions remain exact,
+        // including changes smaller than the tolerance. If the winner carries
+        // baseline noise, normalize that same value (including inherited copies)
+        // to the origin for branch analysis so it cannot outrank real edits.
+        // Do not normalize other near-origin source values.
+        IEqualityComparer<TValue> exact = EqualityComparer<TValue>.Default;
+        bool normalizeWinner = !exact.Equals(winnerValue, rootValue);
         BranchValueResolution<TValue> resolution = BranchValueResolver.Resolve(
             item,
-            plugin => read(item.GetRecord(plugin)),
-            comparer);
+            plugin =>
+            {
+                TValue value = read(item.GetRecord(plugin));
+                return normalizeWinner && exact.Equals(value, winnerValue)
+                    ? rootValue
+                    : value;
+            },
+            exact);
 
         return resolution.Status == BranchValueResolutionStatus.Selected
             ? new PlacementValueResolution<TValue>(

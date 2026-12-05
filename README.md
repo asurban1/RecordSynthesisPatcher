@@ -77,9 +77,12 @@ changed winning values in the other fields. All three options default to off.
 
 REFR/ACHR rotation comparisons tolerate differences up to 0.000001 radians
 (about 0.000057 degrees), so floating-point resave noise does not block a
-meaningful earlier rotation edit. The same comparison is used for the winner
-and branch decisions, including descendant reversions. Selected source values
-are copied unchanged; position comparisons remain exact. Rotation X/Y still
+meaningful earlier rotation edit. This tolerance applies only to the winner
+eligibility check. Source changes are compared exactly, so even tiny rotation
+edits can forward. For branch analysis, a noisy original-valued winner and
+identical inherited copies are treated as the origin; other source values are
+not rounded or discarded. Selected source values are copied unchanged;
+position comparisons remain exact. Rotation X/Y still
 resolve together, and rotation Z resolves independently.
 
 NPC_ AIDT AI Data supports independent forwarding of Aggression, Confidence,
