@@ -32,6 +32,7 @@ public static partial class FieldRegistry
         RegisterMgef(bindings, settings.MGEF, forwarders);
         RegisterNpc(bindings, settings.NPC_, forwarders);
         RegisterNpcConfiguration(bindings, settings, forwarders);
+        RegisterNpcPlayerSkills(bindings, settings, forwarders);
         RegisterOtft(bindings, settings.OTFT, forwarders);
         RegisterRegn(bindings, settings.REGN, forwarders);
         RegisterRefr(bindings, settings.REFR, forwarders);

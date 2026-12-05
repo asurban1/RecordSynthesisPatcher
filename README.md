@@ -75,6 +75,12 @@ changed winning values in the other fields. All three options default to off.
 
 ## Configuration
 
+NPC_ DNAM Player Skills supports independent forwarding of Health, Magicka,
+Stamina, Far Away Model Distance, and Geared Up Weapons. These are separate
+from the ACBS offsets. Skill Values, Skill Offsets, unused data, and other
+winning DNAM members are preserved. Meaningful zero values can forward, and
+all five options default to off.
+
 NPC_ ACBS Configuration supports independent forwarding of Magicka Offset,
 Stamina Offset, Health Offset, Level, Calc Min Level, Calc Max Level, Speed
 Multiplier, Disposition Base (unused), and Bleedout Override. Level forwards

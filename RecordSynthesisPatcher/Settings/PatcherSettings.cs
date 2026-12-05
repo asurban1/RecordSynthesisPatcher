@@ -2238,6 +2238,21 @@ public sealed partial class NpcForwardingSettings
     [SynthesisSettingName("Perks — [ MERGE ]")]
     public bool PerksMerge = false;
     [SynthesisOrder]
+    [SynthesisSettingName("Player Skills Far Away Model Distance")]
+    public bool PlayerSkillsFarAwayModelDistance = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("Player Skills Geared Up Weapons")]
+    public bool PlayerSkillsGearedUpWeapons = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("Player Skills Health")]
+    public bool PlayerSkillsHealth = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("Player Skills Magicka")]
+    public bool PlayerSkillsMagicka = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("Player Skills Stamina")]
+    public bool PlayerSkillsStamina = false;
+    [SynthesisOrder]
     public bool Race = false;
     [SynthesisOrder]
     public bool ShortName = false;
