@@ -75,6 +75,13 @@ changed winning values in the other fields. All three options default to off.
 
 ## Configuration
 
+NPC_ AIDT AI Data supports independent forwarding of Aggression, Confidence,
+Energy Level, Morality, Mood, Assistance, Aggro Radius Behavior, Warn,
+Warn Or Attack, and Attack. NPC_ CSCR Inherits Sounds From forwards the NPC
+sound-inheritance reference, including meaningful clears, but preserves explicit
+winning sound lists and never uses explicit sound lists as inheritance-clearing
+candidates. All eleven options default to off.
+
 NPC_ DNAM Player Skills supports independent forwarding of Health, Magicka,
 Stamina, Far Away Model Distance, and Geared Up Weapons. These are separate
 from the ACBS offsets. Skill Values, Skill Offsets, unused data, and other

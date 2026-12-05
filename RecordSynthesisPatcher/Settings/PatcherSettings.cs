@@ -2143,6 +2143,36 @@ public sealed partial class NavmForwardingSettings
 public sealed partial class NpcForwardingSettings
 {
     [SynthesisOrder]
+    [SynthesisSettingName("AI Data Aggression")]
+    public bool AIDataAggression = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("AI Data Aggro Radius Behavior")]
+    public bool AIDataAggroRadiusBehavior = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("AI Data Assistance")]
+    public bool AIDataAssistance = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("AI Data Attack")]
+    public bool AIDataAttack = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("AI Data Confidence")]
+    public bool AIDataConfidence = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("AI Data Energy Level")]
+    public bool AIDataEnergyLevel = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("AI Data Mood")]
+    public bool AIDataMood = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("AI Data Morality")]
+    public bool AIDataMorality = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("AI Data Warn")]
+    public bool AIDataWarn = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("AI Data Warn Or Attack")]
+    public bool AIDataWarnOrAttack = false;
+    [SynthesisOrder]
     [SynthesisSettingName("Actor Effects — [ MERGE ]")]
     public bool ActorEffectsMerge = false;
     [SynthesisOrder]
@@ -2214,6 +2244,9 @@ public sealed partial class NpcForwardingSettings
     public bool HeadTexture = false;
     [SynthesisOrder]
     public bool Height = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("Inherits Sounds From")]
+    public bool InheritsSoundsFrom = false;
     [SynthesisOrder]
     [SynthesisSettingName("Items — [ MERGE ]")]
     public bool ItemsMerge = false;
