@@ -16,6 +16,36 @@ public sealed class PositionRotationModule : PatcherModule,
     IRecordModule<IPlacedNpc, IPlacedNpcGetter>
 {
     private const float SafeDisableZ = -30_000f;
+    // Rotations are stored in radians. Resaving can introduce sub-microradian
+    // noise (e.g. 3.45 -> 3.4499993) that must not protect an original-valued
+    // winner from forwarding. This is comparison-only: never round output.
+    private const float RotationToleranceRadians = 0.000001f;
+
+    private static bool EqualRotation(float left, float right) =>
+        left.Equals(right) ||
+        (float.IsFinite(left) && float.IsFinite(right) &&
+         Math.Abs((double)left - right) <= RotationToleranceRadians);
+
+    private sealed class RotationAxisComparer : IEqualityComparer<float?>
+    {
+        public static readonly RotationAxisComparer Instance = new();
+        public bool Equals(float? left, float? right) =>
+            left.HasValue && right.HasValue
+                ? EqualRotation(left.Value, right.Value)
+                : left.HasValue == right.HasValue;
+        public int GetHashCode(float? value) => 0;
+    }
+
+    private sealed class RotationPairComparer : IEqualityComparer<AxisPair?>
+    {
+        public static readonly RotationPairComparer Instance = new();
+        public bool Equals(AxisPair? left, AxisPair? right) =>
+            left.HasValue && right.HasValue
+                ? EqualRotation(left.Value.X, right.Value.X) &&
+                  EqualRotation(left.Value.Y, right.Value.Y)
+                : left.HasValue == right.HasValue;
+        public int GetHashCode(AxisPair? value) => 0;
+    }
 
     private int _refrUpdated;
     private int _achrUpdated;
@@ -198,12 +228,14 @@ public sealed class PositionRotationModule : PatcherModule,
         where TRecord : class, IMajorRecord, TGetter, IPlaced
         where TGetter : class, IMajorRecordGetter, IPlacedGetter
     {
-        PlacementValueResolution<AxisPair?> resolution = ResolveBranchValue(
+        PlacementValueResolution<AxisPair?> resolution = ResolveBranchValue<TRecord, TGetter, AxisPair?>(
             item,
             record => record.Placement is { } placement
                 ? GetPair(placement, pair)
                 : null,
-            EqualityComparer<AxisPair?>.Default);
+            pair == PlacementPair.Rotation
+                ? RotationPairComparer.Instance
+                : EqualityComparer<AxisPair?>.Default);
 
         return resolution.Status == PlacementResolutionStatus.Selected &&
             resolution.Value.HasValue
@@ -223,12 +255,14 @@ public sealed class PositionRotationModule : PatcherModule,
         where TRecord : class, IMajorRecord, TGetter, IPlaced
         where TGetter : class, IMajorRecordGetter, IPlacedGetter
     {
-        PlacementValueResolution<float?> resolution = ResolveBranchValue(
+        PlacementValueResolution<float?> resolution = ResolveBranchValue<TRecord, TGetter, float?>(
             item,
             record => record.Placement is { } placement
                 ? GetAxis(placement, axis)
                 : null,
-            EqualityComparer<float?>.Default);
+            axis == PlacementAxis.RotationZ
+                ? RotationAxisComparer.Instance
+                : EqualityComparer<float?>.Default);
 
         return resolution.Status == PlacementResolutionStatus.Selected &&
             resolution.Value.HasValue

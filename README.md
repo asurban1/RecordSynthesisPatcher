@@ -75,6 +75,13 @@ changed winning values in the other fields. All three options default to off.
 
 ## Configuration
 
+REFR/ACHR rotation comparisons tolerate differences up to 0.000001 radians
+(about 0.000057 degrees), so floating-point resave noise does not block a
+meaningful earlier rotation edit. The same comparison is used for the winner
+and branch decisions, including descendant reversions. Selected source values
+are copied unchanged; position comparisons remain exact. Rotation X/Y still
+resolve together, and rotation Z resolves independently.
+
 NPC_ AIDT AI Data supports independent forwarding of Aggression, Confidence,
 Energy Level, Morality, Mood, Assistance, Aggro Radius Behavior, Warn,
 Warn Or Attack, and Attack. NPC_ CSCR Inherits Sounds From forwards the NPC
