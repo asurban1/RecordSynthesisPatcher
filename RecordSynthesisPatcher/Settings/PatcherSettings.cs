@@ -470,6 +470,7 @@ public sealed partial class ArmoForwardingSettings
     [SynthesisOrder]
     public bool ObjectBounds = false;
     [SynthesisOrder]
+    [SynthesisSettingName("Enchantment (EITM)")]
     public bool ObjectEffect = false;
     [SynthesisOrder]
     public bool PickUpSound = false;
