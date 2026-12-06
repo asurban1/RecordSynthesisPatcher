@@ -15,7 +15,6 @@ public sealed class PositionRotationModule : PatcherModule,
     IRecordModule<IPlacedObject, IPlacedObjectGetter>,
     IRecordModule<IPlacedNpc, IPlacedNpcGetter>
 {
-    private const float SafeDisableZ = -30_000f;
     // Rotations are stored in radians. Resaving can introduce sub-microradian
     // noise (e.g. 3.45 -> 3.4499993) that must not protect an original-valued
     // winner from forwarding. This is comparison-only: never round output.
@@ -51,7 +50,6 @@ public sealed class PositionRotationModule : PatcherModule,
     private int _achrUpdated;
     private int _positionComponents;
     private int _rotationComponents;
-    private int _safeDisabledSkipped;
 
     public override string Name =>
         "Forward lost REFR / ACHR position and rotation edits";
@@ -92,9 +90,6 @@ public sealed class PositionRotationModule : PatcherModule,
         Console.WriteLine(
             $"  Position components forwarded: {_positionComponents:N0}; " +
             $"rotation components forwarded: {_rotationComponents:N0}.");
-        Console.WriteLine(
-            $"  Safe-disabled (-30000 Z) position fields skipped: " +
-            $"{_safeDisabledSkipped:N0}.");
     }
 
     private void ProcessPlaced<TRecord, TGetter>(
@@ -112,14 +107,10 @@ public sealed class PositionRotationModule : PatcherModule,
             return;
         }
 
-        bool skipPosition = forwardPosition && HasSafeDisableZ(item);
-        if (skipPosition)
-            _safeDisabledSkipped++;
-
-        PairResolution positionPair = forwardPosition && !skipPosition
+        PairResolution positionPair = forwardPosition
             ? ResolvePair(item, PlacementPair.Position)
             : default;
-        AxisResolution positionZ = forwardPosition && !skipPosition
+        AxisResolution positionZ = forwardPosition
             ? ResolveAxis(item, PlacementAxis.PositionZ)
             : default;
         PairResolution rotationPair = forwardRotation
@@ -136,7 +127,7 @@ public sealed class PositionRotationModule : PatcherModule,
             rotationZ.Status == PlacementResolutionStatus.Selected;
 
         if (item.Services.VerboseRecordLogging &&
-            (hasUpdate || skipPosition ||
+            (hasUpdate ||
              positionPair.Status == PlacementResolutionStatus.WinnerIsNonDefault ||
              positionZ.Status == PlacementResolutionStatus.WinnerIsNonDefault ||
              rotationPair.Status == PlacementResolutionStatus.WinnerIsNonDefault ||
@@ -145,7 +136,6 @@ public sealed class PositionRotationModule : PatcherModule,
             LogDecision(
                 item,
                 isActor,
-                skipPosition,
                 positionPair,
                 positionZ,
                 rotationPair,
@@ -203,23 +193,6 @@ public sealed class PositionRotationModule : PatcherModule,
             _achrUpdated++;
         else
             _refrUpdated++;
-    }
-
-    private static bool HasSafeDisableZ<TRecord, TGetter>(
-        RecordWorkItem<TRecord, TGetter> item)
-        where TRecord : class, IMajorRecord, TGetter, IPlaced
-        where TGetter : class, IMajorRecordGetter, IPlacedGetter
-    {
-        foreach (var context in item.Contexts)
-        {
-            if (context.Record.Placement is { } placement &&
-                placement.Position.Z.Equals(SafeDisableZ))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static PairResolution ResolvePair<TRecord, TGetter>(
@@ -347,7 +320,6 @@ public sealed class PositionRotationModule : PatcherModule,
     private static void LogDecision<TRecord, TGetter>(
         RecordWorkItem<TRecord, TGetter> item,
         bool isActor,
-        bool skipPosition,
         PairResolution positionPair,
         AxisResolution positionZ,
         PairResolution rotationPair,
@@ -360,18 +332,10 @@ public sealed class PositionRotationModule : PatcherModule,
             $"{signature} placement decision: {item.Winner.FormKey} " +
             $"winner={item.WinningPlugin}");
 
-        if (skipPosition)
-        {
-            Console.WriteLine(
-                "  Position: skipped because an override has Z=-30000.");
-        }
-        else
-        {
-            LogUnit(item, "Position X/Y", positionPair.Status,
-                positionPair.SourceIndex);
-            LogUnit(item, "Position Z", positionZ.Status,
-                positionZ.SourceIndex);
-        }
+        LogUnit(item, "Position X/Y", positionPair.Status,
+            positionPair.SourceIndex);
+        LogUnit(item, "Position Z", positionZ.Status,
+            positionZ.SourceIndex);
 
         LogUnit(item, "Rotation X/Y", rotationPair.Status,
             rotationPair.SourceIndex);
