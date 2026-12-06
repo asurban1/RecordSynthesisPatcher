@@ -75,6 +75,14 @@ changed winning values in the other fields. All three options default to off.
 
 ## Configuration
 
+NPC_ DNAM (Player Skills) supports all 18 Skill Values and all 18 Skill Offsets
+through two options, each resolving every skill independently. These complement
+the existing Health, Magicka, Stamina, Far Away Model Distance, and Geared Up
+Weapons options. Zero is a meaningful source edit; changed winning skills are
+preserved. Skill Values and Skill Offsets default to off. Unused DNAM bytes and
+unselected fields remain unchanged. Archery corresponds to xEdit's Marksman,
+and Speech corresponds to Speechcraft.
+
 CONT Items, NPC_ Items, and COBJ recipe Items merge quantities as well as
 presence. Repeated copies of an item are matched by occurrence order within
 each plugin; each occurrence's quantity resolves through the branch rules.

@@ -2284,6 +2284,12 @@ public sealed partial class NpcForwardingSettings
     [SynthesisSettingName("Player Skills Magicka")]
     public bool PlayerSkillsMagicka = false;
     [SynthesisOrder]
+    [SynthesisSettingName("Player Skills Skill Values (each skill independently)")]
+    public bool PlayerSkillsSkillValues = false;
+    [SynthesisOrder]
+    [SynthesisSettingName("Player Skills Skill Offsets (each skill independently)")]
+    public bool PlayerSkillsSkillOffsets = false;
+    [SynthesisOrder]
     [SynthesisSettingName("Player Skills Stamina")]
     public bool PlayerSkillsStamina = false;
     [SynthesisOrder]

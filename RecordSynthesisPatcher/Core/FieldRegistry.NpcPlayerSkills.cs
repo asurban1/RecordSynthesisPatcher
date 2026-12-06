@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Mutagen.Bethesda.Skyrim;
 using RecordSynthesisPatcher.Settings;
@@ -10,8 +11,33 @@ public static partial class FieldRegistry
         ICollection<IFieldBinding> bindings, PatcherSettings settings,
         IReadOnlyList<IForwardingActionModule> forwarders)
     {
-        // Forward scalar DNAM members independently; retain skill arrays,
-        // unused data, and all other winning members of the block.
+        // Resolve every skill separately, not the dictionary as a single value.
+        // Preserve unused data and all other winning members of the block.
+        foreach (Skill skill in Enum.GetValues<Skill>())
+        {
+            AddForward<INpc, INpcGetter, byte>(
+                bindings, settings.NPC_.PlayerSkillsSkillValues,
+                $"NPC_.PlayerSkills.SkillValues.{skill}",
+                r => r.PlayerSkills?.SkillValues.TryGetValue(skill, out byte value) == true ? value : (byte)0,
+                (r, value) =>
+                {
+                    r.PlayerSkills ??= new PlayerSkills();
+                    r.PlayerSkills.SkillValues[skill] = value;
+                },
+                _ => false, forwarders);
+
+            AddForward<INpc, INpcGetter, byte>(
+                bindings, settings.NPC_.PlayerSkillsSkillOffsets,
+                $"NPC_.PlayerSkills.SkillOffsets.{skill}",
+                r => r.PlayerSkills?.SkillOffsets.TryGetValue(skill, out byte value) == true ? value : (byte)0,
+                (r, value) =>
+                {
+                    r.PlayerSkills ??= new PlayerSkills();
+                    r.PlayerSkills.SkillOffsets[skill] = value;
+                },
+                _ => false, forwarders);
+        }
+
         AddForward<INpc, INpcGetter, float>(
             bindings, settings.NPC_.PlayerSkillsFarAwayModelDistance, "NPC_.PlayerSkills.FarAwayModelDistance",
             r => r.PlayerSkills?.FarAwayModelDistance ?? 0f,
