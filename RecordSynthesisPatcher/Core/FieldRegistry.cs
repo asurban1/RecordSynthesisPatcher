@@ -131,7 +131,8 @@ public static partial class FieldRegistry
         IReadOnlyList<IMergingActionModule> mergers,
         bool preserveMultiplicity = false,
         Func<TEntry, int>? getQuantity = null,
-        Func<TEntry, int, TEntry>? withQuantity = null)
+        Func<TEntry, int, TEntry>? withQuantity = null,
+        bool unionContents = false)
         where TRecord : class, IMajorRecord, TGetter
         where TGetter : class, IMajorRecordGetter
     {
@@ -147,7 +148,8 @@ public static partial class FieldRegistry
             add,
             preserveMultiplicity,
             getQuantity,
-            withQuantity);
+            withQuantity,
+            unionContents);
 
         foreach (var merger in mergers)
         {

@@ -180,7 +180,8 @@ public static partial class FieldRegistry
             mergers,
             preserveMultiplicity: true,
             getQuantity: entry => entry.Item.Count,
-            withQuantity: CopyItemWithQuantity);
+            withQuantity: CopyItemWithQuantity,
+            unionContents: true);
 
         AddMerge<IFormList, IFormListGetter, IFormLinkGetter<ISkyrimMajorRecordGetter>>(
             bindings, settings.FLST.ItemsMerge, "FLST.Items",

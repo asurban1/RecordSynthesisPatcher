@@ -81,8 +81,16 @@ each plugin; each occurrence's quantity resolves through the branch rules.
 A quantity change replaces that occurrence's count rather than adding the old
 and new quantities together. Separate duplicate occurrences remain separate.
 Quantity replacements retain the winning entry's other data and list position;
-new entries copy their source data. Explicit removals and descendant reversions
-remain respected. These use the existing Items Merge options.
+new entries copy their source data. These use the existing Items Merge options.
+
+CONT Items uses an additive union of contents from every override, including
+the original record. An item missing from a later plugin does not delete it,
+even when that plugin is a descendant. Three plugins with different contents
+contribute all three sets of items. Repeated items retain the greatest number
+of occurrences found in any source, without multiplying shared copies across
+plugins. Quantity decisions still follow the branch rules among present
+entries; omissions cannot suppress them. NPC_ and COBJ item merging is
+unchanged and continues to respect explicit removals and descendant reversions.
 
 LVLI entry merging preserves duplicate occurrences, including extra copies
 added by independent plugins. Shared copies are not summed across plugins:
