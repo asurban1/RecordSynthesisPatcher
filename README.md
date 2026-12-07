@@ -107,15 +107,15 @@ and entry data are retained, surviving extra occurrences are appended, and
 descendant removals remain respected. This uses the existing Entries Merge
 option; LVLN and LVSP behavior is unchanged.
 
-REFR/ACHR rotation comparisons tolerate differences up to 0.000001 radians
-(about 0.000057 degrees), so floating-point resave noise does not block a
-meaningful earlier rotation edit. This tolerance applies only to the winner
-eligibility check. Source changes are compared exactly, so even tiny rotation
-edits can forward. For branch analysis, a noisy original-valued winner and
+REFR/ACHR winner eligibility compares positions rounded to six decimal places
+and rotations converted from radians to degrees and rounded to four decimal
+places. This display-precision comparison replaces the previous rotation
+tolerance and exact position gate. Source changes are compared exactly, so
+even tiny edits can forward. For branch analysis, a noisy original-valued winner and
 identical inherited copies are treated as the origin; other source values are
-not rounded or discarded. Selected source values are copied unchanged;
-position comparisons remain exact. Rotation X/Y still
-resolve together, and rotation Z resolves independently.
+not rounded or discarded. Selected source values are copied unchanged.
+Position X/Y resolve together and position Z independently; rotation X/Y
+resolve together and rotation Z independently. Rounding is comparison-only.
 
 NPC_ AIDT AI Data supports independent forwarding of Aggression, Confidence,
 Energy Level, Morality, Mood, Assistance, Aggro Radius Behavior, Warn,

@@ -15,33 +15,36 @@ public sealed class PositionRotationModule : PatcherModule,
     IRecordModule<IPlacedObject, IPlacedObjectGetter>,
     IRecordModule<IPlacedNpc, IPlacedNpcGetter>
 {
-    // Rotations are stored in radians. Resaving can introduce sub-microradian
-    // noise (e.g. 3.45 -> 3.4499993) that must not protect an original-valued
-    // winner from forwarding. This is comparison-only: never round output.
-    private const float RotationToleranceRadians = 0.000001f;
-
-    private static bool EqualRotation(float left, float right) =>
+    // Match visible placement precision at the winner gate only. Rotations
+    // are stored in radians but displayed in degrees. Never round output or
+    // source decisions: even a tiny authored correction must remain eligible.
+    private static bool EqualDisplayed(float left, float right, bool rotation) =>
         left.Equals(right) ||
         (float.IsFinite(left) && float.IsFinite(right) &&
-         Math.Abs((double)left - right) <= RotationToleranceRadians);
+         Math.Round(rotation ? (double)left * (180d / Math.PI) : left,
+             rotation ? 4 : 6, MidpointRounding.ToEven) ==
+         Math.Round(rotation ? (double)right * (180d / Math.PI) : right,
+             rotation ? 4 : 6, MidpointRounding.ToEven));
 
-    private sealed class RotationAxisComparer : IEqualityComparer<float?>
+    private sealed class DisplayAxisComparer(bool rotation) : IEqualityComparer<float?>
     {
-        public static readonly RotationAxisComparer Instance = new();
+        public static readonly DisplayAxisComparer Position = new(false);
+        public static readonly DisplayAxisComparer Rotation = new(true);
         public bool Equals(float? left, float? right) =>
             left.HasValue && right.HasValue
-                ? EqualRotation(left.Value, right.Value)
+                ? EqualDisplayed(left.Value, right.Value, rotation)
                 : left.HasValue == right.HasValue;
         public int GetHashCode(float? value) => 0;
     }
 
-    private sealed class RotationPairComparer : IEqualityComparer<AxisPair?>
+    private sealed class DisplayPairComparer(bool rotation) : IEqualityComparer<AxisPair?>
     {
-        public static readonly RotationPairComparer Instance = new();
+        public static readonly DisplayPairComparer Position = new(false);
+        public static readonly DisplayPairComparer Rotation = new(true);
         public bool Equals(AxisPair? left, AxisPair? right) =>
             left.HasValue && right.HasValue
-                ? EqualRotation(left.Value.X, right.Value.X) &&
-                  EqualRotation(left.Value.Y, right.Value.Y)
+                ? EqualDisplayed(left.Value.X, right.Value.X, rotation) &&
+                  EqualDisplayed(left.Value.Y, right.Value.Y, rotation)
                 : left.HasValue == right.HasValue;
         public int GetHashCode(AxisPair? value) => 0;
     }
@@ -207,8 +210,8 @@ public sealed class PositionRotationModule : PatcherModule,
                 ? GetPair(placement, pair)
                 : null,
             pair == PlacementPair.Rotation
-                ? RotationPairComparer.Instance
-                : EqualityComparer<AxisPair?>.Default);
+                ? DisplayPairComparer.Rotation
+                : DisplayPairComparer.Position);
 
         return resolution.Status == PlacementResolutionStatus.Selected &&
             resolution.Value.HasValue
@@ -234,8 +237,8 @@ public sealed class PositionRotationModule : PatcherModule,
                 ? GetAxis(placement, axis)
                 : null,
             axis == PlacementAxis.RotationZ
-                ? RotationAxisComparer.Instance
-                : EqualityComparer<float?>.Default);
+                ? DisplayAxisComparer.Rotation
+                : DisplayAxisComparer.Position);
 
         return resolution.Status == PlacementResolutionStatus.Selected &&
             resolution.Value.HasValue
@@ -268,8 +271,8 @@ public sealed class PositionRotationModule : PatcherModule,
                 0);
         }
 
-        // Tolerance opens the winner gate only. Source decisions remain exact,
-        // including changes smaller than the tolerance. If the winner carries
+        // Display precision opens the winner gate only. Source decisions remain
+        // exact, including sub-display changes. If the winner carries
         // baseline noise, normalize that same value (including inherited copies)
         // to the origin for branch analysis so it cannot outrank real edits.
         // Do not normalize other near-origin source values.
