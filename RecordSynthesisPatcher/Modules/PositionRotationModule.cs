@@ -21,10 +21,20 @@ public sealed class PositionRotationModule : PatcherModule,
     private static bool EqualDisplayed(float left, float right, bool rotation) =>
         left.Equals(right) ||
         (float.IsFinite(left) && float.IsFinite(right) &&
-         Math.Round(rotation ? (double)left * (180d / Math.PI) : left,
-             rotation ? 4 : 6, MidpointRounding.ToEven) ==
-         Math.Round(rotation ? (double)right * (180d / Math.PI) : right,
-             rotation ? 4 : 6, MidpointRounding.ToEven));
+         DisplayValue(left, rotation) == DisplayValue(right, rotation));
+
+    private static double DisplayValue(float value, bool rotation)
+    {
+        if (!rotation)
+            return Math.Round((double)value, 6, MidpointRounding.ToEven);
+
+        double degrees = ((double)value * (180d / Math.PI)) % 360d;
+        if (degrees < 0d)
+            degrees += 360d;
+        // Rounding just below a full turn can produce 360.0000. Treat it
+        // as zero too, without changing the source value written to the patch.
+        return Math.Round(degrees, 4, MidpointRounding.ToEven) % 360d;
+    }
 
     private sealed class DisplayAxisComparer(bool rotation) : IEqualityComparer<float?>
     {

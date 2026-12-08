@@ -108,8 +108,9 @@ descendant removals remain respected. This uses the existing Entries Merge
 option; LVLN and LVSP behavior is unchanged.
 
 REFR/ACHR winner eligibility compares positions rounded to six decimal places
-and rotations converted from radians to degrees and rounded to four decimal
-places. This display-precision comparison replaces the previous rotation
+and rotations converted from radians to degrees, normalized to [0, 360), and
+rounded to four decimal places. Rounded 360 degrees compares equal to zero.
+This display-precision comparison replaces the previous rotation
 tolerance and exact position gate. Source changes are compared exactly, so
 even tiny edits can forward. For branch analysis, a noisy original-valued winner and
 identical inherited copies are treated as the origin; other source values are
