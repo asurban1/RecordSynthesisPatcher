@@ -91,8 +91,15 @@ and new quantities together. Separate duplicate occurrences remain separate.
 Quantity replacements retain the winning entry's other data and list position;
 new entries copy their source data. These use the existing Items Merge options.
 
-CONT Items uses an additive union of contents from every override, including
-the original record. An item missing from a later plugin does not delete it,
+CONT Items first checks whether all overrides agree on their contents, ignoring
+list order but comparing item identities, quantities, and duplicate counts.
+When they agree (including a sole override), the winning contents are retained:
+replaced or removed original items are not restored. This applies to every
+container without hardcoded record or plugin identities.
+
+When override inventories disagree, CONT Items uses an additive union of
+contents from every override, including the original record.
+An item missing from a later plugin does not delete it,
 even when that plugin is a descendant. Three plugins with different contents
 contribute all three sets of items. Repeated items retain the greatest number
 of occurrences found in any source, without multiplying shared copies across

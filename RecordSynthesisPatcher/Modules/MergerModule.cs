@@ -95,8 +95,8 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
         where TRecord : class, IMajorRecord, TGetter
         where TGetter : class, IMajorRecordGetter
     {
-        // Branch reconciliation needs three versions. Additive containers also
-        // recover contents omitted by a sole override of the origin.
+        // Branch reconciliation needs three versions. A sole container override
+        // is handled by the agreement check below, not unioned with its origin.
         if (item.Contexts.Count < (field.UnionContents ? 2 : 3))
             return null;
 
@@ -134,6 +134,50 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
             }
 
             entriesByPlugin.Add(context.ModKey, new EntryMap<TEntry>(map));
+        }
+
+        // If every override agrees, there is no inventory disagreement to
+        // reconcile. Preserve the winner, including deliberate substitutions
+        // and removals, rather than resurrecting the origin's old contents.
+        // Compare multisets: ordering is irrelevant, quantities and duplicate
+        // counts are not. This rule is independent of record/plugin identity.
+        if (field.UnionContents)
+        {
+            var winningContents = Contents(entriesByPlugin[item.WinningPlugin]);
+            bool agreed = true;
+            for (int index = 1; index < item.Contexts.Count - 1; index++)
+            {
+                var contents = Contents(entriesByPlugin[item.Contexts[index].ModKey]);
+                if (contents.Count != winningContents.Count)
+                {
+                    agreed = false;
+                    break;
+                }
+                foreach (var entry in contents)
+                {
+                    if (!winningContents.TryGetValue(entry.Key, out int count) || count != entry.Value)
+                    {
+                        agreed = false;
+                        break;
+                    }
+                }
+                if (!agreed)
+                    break;
+            }
+            if (agreed)
+                return null;
+        }
+
+        Dictionary<(object Key, int Quantity), int> Contents(EntryMap<TEntry> map)
+        {
+            var contents = new Dictionary<(object Key, int Quantity), int>();
+            foreach (var entry in map.Entries.Values)
+            {
+                var key = (field.GetKey(entry.Entry)!, field.GetQuantity?.Invoke(entry.Entry) ?? 0);
+                contents.TryGetValue(key, out int count);
+                contents[key] = count + 1;
+            }
+            return contents;
         }
 
         var removals = new HashSet<object>();
