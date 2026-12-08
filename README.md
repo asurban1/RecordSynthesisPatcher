@@ -125,18 +125,17 @@ not rounded or discarded. Selected source values are copied unchanged.
 Position X/Y resolve together and position Z independently; rotation X/Y
 resolve together and rotation Z independently. Rounding is comparison-only.
 
-REFR/ACHR suppression uses an all-or-none package: Position Z exactly -30000,
-Initially Disabled, and Enable Parent set to Skyrim's Player reference (00000014)
-with Set Enable State to Opposite of Parent. All three must come from one
-eligible source. Position, Enable Parent, and the corresponding record flags
-merge option must all be enabled to forward a package. The winning package must
-still match the original; descendant reversions and changed winners are respected.
-If an override uses the special Z or player-opposite parent, or changes Initially
-Disabled, the three fields are guarded together. Without a complete eligible
-package, their winning values are retained, even if the winner is incomplete.
-This guard runs after flag merging and does not alter X/Y, rotation, or unrelated
-record flags. Ordinary records without these suppression signals retain normal
-forwarding. This supersedes unrestricted forwarding of lone -30000 Z edits.
+REFR/ACHR suppression is atomic for the methods actually used by a source:
+Position Z exactly -30000 is one method; Initially Disabled together with an
+opposite-of-player Enable Parent is another. A source using both must forward
+both together or neither. A source using only one does not require the other.
+For a nonsuppressed winner, every participating field must still match the
+original, and every participating setting must be enabled. Z eligibility uses
+six-decimal display precision. An unrelated winning position change does not
+block a disabled/parent-only package. Descendant reversions remain respected.
+Existing winning suppression methods are preserved. Only actual package fields
+are guarded after normal forwarding; lone disabled flags and nonpackage enable
+parents retain normal behavior. X/Y, rotation, and unrelated flags are unaffected.
 
 NPC_ AIDT AI Data supports independent forwarding of Aggression, Confidence,
 Energy Level, Morality, Mood, Assistance, Aggro Radius Behavior, Warn,

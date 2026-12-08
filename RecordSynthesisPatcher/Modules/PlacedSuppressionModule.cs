@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Skyrim;
@@ -41,7 +40,19 @@ public sealed class PlacedSuppressionModule : PatcherModule,
             record.EnableParent?.Flags ?? 0);
     private static bool OppositePlayer(State value) => value.Parent == Player &&
         (value.Flags & EnableParent.Flag.SetEnableStateToOppositeOfParent) != 0;
-    private static bool Complete(State value) => value.Z == -30000f && value.Disabled && OppositePlayer(value);
+    [Flags]
+    private enum Parts { None = 0, Z = 1, Pair = 2 }
+    private static Parts Package(State value) =>
+        (value.Z == -30000f ? Parts.Z : Parts.None) |
+        (value.Disabled && OppositePlayer(value) ? Parts.Pair : Parts.None);
+    private static State Project(State value, Parts parts) => new(
+        parts.HasFlag(Parts.Z) ? value.Z : null,
+        parts.HasFlag(Parts.Pair) && value.Disabled,
+        parts.HasFlag(Parts.Pair) ? value.Parent : FormKey.Null,
+        parts.HasFlag(Parts.Pair) ? value.Flags : 0);
+    private static bool SamePosition(float? left, float? right) => left == right ||
+        left is { } l && right is { } r && float.IsFinite(l) && float.IsFinite(r) &&
+        Math.Round((double)l, 6, MidpointRounding.ToEven) == Math.Round((double)r, 6, MidpointRounding.ToEven);
 
     private static void Apply<TRecord, TGetter>(RecordWorkItem<TRecord, TGetter> item,
         bool position, bool flags, bool parent)
@@ -52,24 +63,49 @@ public sealed class PlacedSuppressionModule : PatcherModule,
             return;
         State winner = Read(item.Winner);
         State origin = Read(item.Original);
-        bool guarded = item.Contexts.Any(c =>
-        {
-            State value = Read(c.Record);
-            return value.Z == -30000f || OppositePlayer(value) || value.Disabled != origin.Disabled;
-        });
-        if (!guarded)
+        Parts guarded = Parts.None;
+        foreach (var context in item.Contexts)
+            guarded |= Package(Read(context.Record));
+        if (guarded == Parts.None)
             return;
 
-        // Default to preserving the winner's entire package, including an
-        // incomplete package already authored there. Disabled options never
-        // cause another option to silently write their fields.
+        // Undo independent forwarding only for actual suppression participants.
+        // Ordinary disabled flags/enable parents remain under their usual rules.
         TGetter selected = item.Winner;
-        if (position && flags && parent && winner.Equals(origin))
+        Parts selectedParts = Parts.None;
+        int selectedIndex = int.MaxValue;
+        if (Package(winner) == Parts.None)
         {
-            var resolution = BranchValueResolver.Resolve(item.GetResolutionTopology(),
-                plugin => Read(item.GetRecord(plugin)), EqualityComparer<State>.Default);
-            if (resolution.Status == BranchValueResolutionStatus.Selected && Complete(resolution.Value))
-                selected = item.Contexts[resolution.SourceIndex].Record;
+            foreach (Parts parts in new[] { Parts.Z, Parts.Pair, Parts.Z | Parts.Pair })
+            {
+                if (parts.HasFlag(Parts.Z) && (!position || !SamePosition(winner.Z, origin.Z)))
+                    continue;
+                if (parts.HasFlag(Parts.Pair) && (!flags || !parent ||
+                    winner.Disabled != origin.Disabled || winner.Parent != origin.Parent || winner.Flags != origin.Flags))
+                    continue;
+
+                // Resolve only participating fields: an unrelated winning Z
+                // edit must not hide a surviving disabled/parent pair decision.
+                State projectedWinner = Project(winner, parts);
+                State projectedOrigin = Project(origin, parts);
+                var resolution = BranchValueResolver.Resolve(item.GetResolutionTopology(),
+                    plugin =>
+                    {
+                        State value = Project(Read(item.GetRecord(plugin)), parts);
+                        // Treat exact copies of the display-equivalent winner
+                        // as baseline, just as normal placement forwarding does.
+                        return value == projectedWinner ? projectedOrigin : value;
+                    }, EqualityComparer<State>.Default);
+                if (resolution.Status != BranchValueResolutionStatus.Selected)
+                    continue;
+                TGetter source = item.Contexts[resolution.SourceIndex].Record;
+                // Never extract one method from a source that uses both.
+                if (Package(Read(source)) != parts || resolution.SourceIndex >= selectedIndex)
+                    continue;
+                selected = source;
+                selectedParts = parts;
+                selectedIndex = resolution.SourceIndex;
+            }
         }
 
         TRecord? patch = item.ExistingOverride;
@@ -77,15 +113,17 @@ public sealed class PlacedSuppressionModule : PatcherModule,
             return;
         patch ??= item.GetOrAddOverride();
         State desired = Read(selected);
-        if (position && patch.Placement is { } placement && desired.Z is { } z)
+        State desiredZ = selectedParts.HasFlag(Parts.Z) ? desired : winner;
+        State desiredPair = selectedParts.HasFlag(Parts.Pair) ? desired : winner;
+        if (position && guarded.HasFlag(Parts.Z) && patch.Placement is { } placement && desiredZ.Z is { } z)
             placement.Position = new P3Float(placement.Position.X, placement.Position.Y, z);
-        if (flags)
+        if (flags && guarded.HasFlag(Parts.Pair))
             patch.MajorRecordFlagsRaw = (patch.MajorRecordFlagsRaw & ~Disabled) |
-                (desired.Disabled ? Disabled : 0);
-        if (parent)
-            patch.EnableParent = selected.EnableParent?.DeepCopy();
+                (desiredPair.Disabled ? Disabled : 0);
+        if (parent && guarded.HasFlag(Parts.Pair))
+            patch.EnableParent = (selectedParts.HasFlag(Parts.Pair) ? selected : item.Winner).EnableParent?.DeepCopy();
         if (item.Services.VerboseRecordLogging)
             Console.WriteLine($"Suppression package: {item.Winner.FormKey}; " +
-                (ReferenceEquals(selected, item.Winner) ? "preserved winner (no complete eligible package)." : "forwarded complete source package."));
+                (ReferenceEquals(selected, item.Winner) ? "preserved winner (no eligible package)." : $"forwarded source package ({selectedParts})."));
     }
 }
