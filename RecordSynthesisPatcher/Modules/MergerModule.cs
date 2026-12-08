@@ -95,9 +95,9 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
         where TRecord : class, IMajorRecord, TGetter
         where TGetter : class, IMajorRecordGetter
     {
-        // Branch reconciliation needs three versions. A sole container override
-        // is handled by the agreement check below, not unioned with its origin.
-        if (item.Contexts.Count < (field.UnionContents ? 2 : 3))
+        // A sole override is authoritative; there are no independent changes
+        // to reconcile with it.
+        if (item.Contexts.Count < 3)
             return null;
 
         var entriesByPlugin = new Dictionary<ModKey, EntryMap<TEntry>>();
@@ -141,7 +141,7 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
         // and removals, rather than resurrecting the origin's old contents.
         // Compare multisets: ordering is irrelevant, quantities and duplicate
         // counts are not. This rule is independent of record/plugin identity.
-        if (field.UnionContents)
+        if (field.PreserveAgreedContents)
         {
             var winningContents = Contents(entriesByPlugin[item.WinningPlugin]);
             bool agreed = true;
@@ -192,28 +192,7 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
                     plugin => entriesByPlugin[plugin].Entries.TryGetValue(key, out var entry)
                         ? new EntryState(true, field.GetQuantity?.Invoke(entry.Entry) ?? 0)
                         : default,
-                    EqualityComparer<EntryState>.Default,
-                    field.UnionContents ? state => state.Present : null);
-
-            // Container contents are additive across all overrides, including
-            // the origin. Absence never removes an occurrence. Keep quantity
-            // decisions where available; otherwise recover the highest-priority
-            // copy of the occurrence, retaining its complete entry payload.
-            if (field.UnionContents &&
-                !entriesByPlugin[item.WinningPlugin].Entries.ContainsKey(key) &&
-                resolution.Status != BranchValueResolutionStatus.Selected)
-            {
-                for (int index = 0; index < item.Contexts.Count; index++)
-                {
-                    if (!entriesByPlugin[item.Contexts[index].ModKey].Entries.TryGetValue(key, out var present))
-                        continue;
-                    resolution = new BranchValueResolution<EntryState>(
-                        BranchValueResolutionStatus.Selected,
-                        new EntryState(true, field.GetQuantity?.Invoke(present.Entry) ?? 0),
-                        index, index);
-                    break;
-                }
-            }
+                    EqualityComparer<EntryState>.Default);
 
             if (resolution.Status != BranchValueResolutionStatus.Selected)
                 continue;

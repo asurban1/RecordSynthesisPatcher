@@ -97,15 +97,15 @@ When they agree (including a sole override), the winning contents are retained:
 replaced or removed original items are not restored. This applies to every
 container without hardcoded record or plugin identities.
 
-When override inventories disagree, CONT Items uses an additive union of
-contents from every override, including the original record.
-An item missing from a later plugin does not delete it,
-even when that plugin is a descendant. Three plugins with different contents
-contribute all three sets of items. Repeated items retain the greatest number
-of occurrences found in any source, without multiplying shared copies across
-plugins. Quantity decisions still follow the branch rules among present
-entries; omissions cannot suppress them. NPC_ and COBJ item merging is
-unchanged and continues to respect explicit removals and descendant reversions.
+When override inventories disagree, CONT Items resolves each item occurrence
+through the plugin master graph. Removing an inherited item is a removal
+decision; merely lacking another independent plugin's addition is not.
+Surviving additions from independent branches are combined, but removed original
+items and additions subsequently removed by their own descendants are not
+unconditionally restored. Conflicting removal/quantity decisions follow the
+existing branch priority rules, using the plugin that actually made the change.
+Duplicate occurrences and their quantities remain independently tracked; shared
+copies are not summed across plugins. NPC_ and COBJ behavior is unchanged.
 
 LVLI entry merging preserves duplicate occurrences, including extra copies
 added by independent plugins. Shared copies are not summed across plugins:
