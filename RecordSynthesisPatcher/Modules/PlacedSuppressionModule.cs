@@ -78,20 +78,27 @@ public sealed class PlacedSuppressionModule : PatcherModule,
         {
             foreach (Parts parts in new[] { Parts.Z, Parts.Pair, Parts.Z | Parts.Pair })
             {
-                if (parts.HasFlag(Parts.Z) && (!position || !SamePosition(winner.Z, origin.Z)))
+                bool parentBased = parts.HasFlag(Parts.Pair);
+                if (parts.HasFlag(Parts.Z) && (!position ||
+                    !parentBased && !SamePosition(winner.Z, origin.Z)))
                     continue;
-                if (parts.HasFlag(Parts.Pair) && (!flags || !parent ||
-                    winner.Disabled != origin.Disabled || winner.Parent != origin.Parent || winner.Flags != origin.Flags))
+                if (parentBased && (!flags || !parent ||
+                    winner.Parent != origin.Parent || winner.Flags != origin.Flags))
                     continue;
 
-                // Resolve only participating fields: an unrelated winning Z
-                // edit must not hide a surviving disabled/parent pair decision.
-                State projectedWinner = Project(winner, parts);
-                State projectedOrigin = Project(origin, parts);
+                // Parent-based suppression is a functional decision. Resolve
+                // its enable-parent history, not incidental placement/flag
+                // edits. Copy the entire actual source package only afterward.
+                // Standalone Z suppression keeps normal placement eligibility.
+                State Decision(State value) => parentBased
+                    ? new State(null, false, value.Parent, value.Flags)
+                    : Project(value, parts);
+                State projectedWinner = Decision(winner);
+                State projectedOrigin = Decision(origin);
                 var resolution = BranchValueResolver.Resolve(item.GetResolutionTopology(),
                     plugin =>
                     {
-                        State value = Project(Read(item.GetRecord(plugin)), parts);
+                        State value = Decision(Read(item.GetRecord(plugin)));
                         // Treat exact copies of the display-equivalent winner
                         // as baseline, just as normal placement forwarding does.
                         return value == projectedWinner ? projectedOrigin : value;

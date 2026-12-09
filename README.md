@@ -129,10 +129,16 @@ REFR/ACHR suppression is atomic for the methods actually used by a source:
 Position Z exactly -30000 is one method; Initially Disabled together with an
 opposite-of-player Enable Parent is another. A source using both must forward
 both together or neither. A source using only one does not require the other.
-For a nonsuppressed winner, every participating field must still match the
-original, and every participating setting must be enabled. Z eligibility uses
-six-decimal display precision. An unrelated winning position change does not
-block a disabled/parent-only package. Descendant reversions remain respected.
+For a nonsuppressed winner, parent-based suppression is eligible when the winning
+Enable Parent reference and flags match the original. Placement changes and an
+Initially Disabled flag edit do not veto that functional suppression decision.
+The complete source package forwards, including its -30000 Z when present;
+X/Y and rotation retain their normal results. A changed winning Enable Parent
+blocks the package. Parent-based decisions follow enable-parent ancestry, so a
+descendant reversal is still respected even if it also changes placement.
+Standalone -30000 suppression retains normal six-decimal Z-versus-original
+eligibility. Every participating setting must be enabled; disabled settings
+never cause a partial package to forward.
 Existing winning suppression methods are preserved. Only actual package fields
 are guarded after normal forwarding; lone disabled flags and nonpackage enable
 parents retain normal behavior. X/Y, rotation, and unrelated flags are unaffected.
