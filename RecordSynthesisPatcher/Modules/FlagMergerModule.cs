@@ -26,10 +26,14 @@ public sealed class FlagMergerModule : PatcherModule, IFlagMergingActionModule
         if (item.Contexts.Count < 3)
             return;
 
+        PluginOverrideGraph? graph = item.GetValueGraph();
+        if (graph is null || graph.WinnerFirstKeys.Length < 3)
+            return;
+
         ulong winner = field.Read(item.Winner);
         ulong desired = BranchFlagMerger.Resolve(
             item,
-            item.GetGraph(),
+            graph,
             field.Read,
             field.Mask);
 

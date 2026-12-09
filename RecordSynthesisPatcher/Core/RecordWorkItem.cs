@@ -14,6 +14,7 @@ public sealed class RecordWorkItem<TRecord, TGetter>
     private List<IModContext<ISkyrimMod, ISkyrimModGetter, TRecord, TGetter>>? _contexts;
     private Dictionary<ModKey, TGetter>? _recordsByPlugin;
     private PluginOverrideGraph? _defaultGraph;
+    private PluginOverrideGraph? _valueGraph;
     private BranchResolutionTopology? _defaultResolutionTopology;
     private TRecord? _patchRecord;
 
@@ -70,6 +71,25 @@ public sealed class RecordWorkItem<TRecord, TGetter>
             .ToArray();
 
         return Services.Graphs.GetOrCreate(filteredKeys);
+    }
+
+    // Partial CELLs carry structural context, not authoritative complete field
+    // values. Exclude them from scalar/flag decisions, including ancestry nodes.
+    // Do not synthesize field data on top of a partial winning record.
+    internal PluginOverrideGraph? GetValueGraph()
+    {
+        if (Winner is not ICellGetter)
+            return GetGraph();
+        // xEdit's Partial Form is header bit 14 (0x4000). The current Mutagen
+        // CELL enum does not name this flag. This is a format bit, not a FormID.
+        static bool IsPartial(TGetter record) => record is ICellGetter cell &&
+            (cell.MajorRecordFlagsRaw & 0x4000) != 0;
+        if (IsPartial(Winner))
+            return null;
+        if (_valueGraph is not null)
+            return _valueGraph;
+        var excluded = Contexts.Where(c => IsPartial(c.Record)).Select(c => c.ModKey).ToHashSet();
+        return _valueGraph = GetGraph(excluded);
     }
 
     internal BranchResolutionTopology GetResolutionTopology()

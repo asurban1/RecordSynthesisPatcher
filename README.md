@@ -91,6 +91,15 @@ and new quantities together. Separate duplicate occurrences remain separate.
 Quantity replacements retain the winning entry's other data and list position;
 new entries copy their source data. These use the existing Items Merge options.
 
+CELL scalar forwarding and flag merging exclude overrides marked Partial Form
+from their decision graph. Omitted partial-record data cannot act as a flag
+removal or contribute values such as zero water height. Full overrides retain
+normal branch rules, including ancestry through excluded partial overrides.
+If the winning CELL itself is partial, these actions skip it rather than
+populate missing data. This does not remove partial records from input plugins
+or change placed-reference processing. Run the synthetic regression checks with
+`dotnet run --project tests/PartialCellRegression/PartialCellRegression.csproj`.
+
 CONT Items first checks whether all overrides agree on their contents, ignoring
 list order but comparing item identities, quantities, and duplicate counts.
 When they agree (including a sole override), the winning contents are retained:

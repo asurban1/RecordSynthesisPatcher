@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Records;
 using RecordSynthesisPatcher.Core;
 
@@ -24,7 +25,9 @@ public sealed class ForwarderModule : PatcherModule, IForwardingActionModule
         if (item.Contexts.Count < 3)
             return;
 
-        PluginOverrideGraph graph = item.GetGraph();
+        PluginOverrideGraph? graph = item.GetValueGraph();
+        if (graph is null || graph.WinnerFirstKeys.Length < 3)
+            return;
         TValue winnerValue = field.Read(item.Winner);
         TValue rootValue = field.Read(item.GetRecord(graph.Root.ModKey));
 
@@ -33,18 +36,14 @@ public sealed class ForwarderModule : PatcherModule, IForwardingActionModule
         if (!field.Comparer.Equals(winnerValue, rootValue))
             return;
 
-        TValue sourceValue;
-        int sourceIndex;
-
-        if (BranchValueResolver.TryResolve(
-                item,
-                field.Read,
-                field.Comparer,
-                field.CanForward,
-                out sourceValue,
-                out sourceIndex))
+        BranchResolutionTopology topology = ReferenceEquals(graph, item.GetGraph())
+            ? item.GetResolutionTopology()
+            : BranchResolutionTopology.Create(graph.WinnerFirstKeys, item.WinningPlugin, graph);
+        var resolution = BranchValueResolver.Resolve(
+            topology, plugin => field.Read(item.GetRecord(plugin)), field.Comparer, field.CanForward);
+        if (resolution.Status == BranchValueResolutionStatus.Selected)
         {
-            Forward(item, field, sourceValue, sourceIndex);
+            Forward(item, field, resolution.Value, topology.Plugins[resolution.SourceIndex]);
         }
     }
 
@@ -65,7 +64,7 @@ public sealed class ForwarderModule : PatcherModule, IForwardingActionModule
         RecordWorkItem<TRecord, TGetter> item,
         ForwardField<TRecord, TGetter, TValue> field,
         TValue sourceValue,
-        int sourceIndex)
+        ModKey sourcePlugin)
         where TRecord : class, IMajorRecord, TGetter
         where TGetter : class, IMajorRecordGetter
     {
@@ -78,7 +77,7 @@ public sealed class ForwarderModule : PatcherModule, IForwardingActionModule
         {
             Console.WriteLine(
                 $"{field.Name}: {item.Winner.FormKey} " +
-                $"source={item.Contexts[sourceIndex].ModKey} " +
+                $"source={sourcePlugin} " +
                 $"value={sourceValue}");
         }
     }
