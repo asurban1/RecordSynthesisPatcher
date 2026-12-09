@@ -22,9 +22,12 @@ Run("partial ancestor cannot cancel full edit", [interior,interior|water,0,inter
 Run("full descendant reversal respected across partial", [interior,interior|water,0,interior], [null,25,0,null], [0,0,partial,0], [[],[0],[1],[2]], interior,null);
 Run("partial winning cell not populated", [interior,interior|water,0], [null,25,null], [0,0,partial], [[],[0],[0]], 0,null);
 Run("partial origin excluded", [0,interior|publicArea,interior|publicArea], [0,null,null], [partial,0,0], [[],[0],[0]], interior|publicArea,null);
-Console.WriteLine("Passed 8 Partial CELL regression cases.");
+Run("novel water combination warns", [interior,interior|water,interior,interior], [null,null,0,null], [0,0,0,0], [[],[0],[0],[0]], interior|water,0, true);
+Run("source supplied water combination does not warn", [interior,interior|water,interior], [null,0,null], [0,0,0], [[],[0],[0]], interior|water,0, false);
+Run("partial record cannot justify novel water combination", [interior,interior|water,interior,interior|water,interior], [null,null,0,0,null], [0,0,0,partial,0], [[],[0],[0],[0],[0]], interior|water,0, true);
+Console.WriteLine("Passed 11 Partial CELL/water regression cases.");
 
-static void Run(string name, Cell.Flag[] flags, float?[] heights, int[] headers, int[][] parents, Cell.Flag expectedFlags, float? expectedHeight)
+static void Run(string name, Cell.Flag[] flags, float?[] heights, int[] headers, int[][] parents, Cell.Flag expectedFlags, float? expectedHeight, bool? expectedWarning = null)
 {
     var mods=flags.Select((_,i)=>new SkyrimMod(ModKey.FromNameAndExtension($"Test{i}.esp"),SkyrimRelease.SkyrimSE)).ToArray();
     var key=mods[0].MiscItems.AddNew().FormKey;
@@ -46,10 +49,13 @@ static void Run(string name, Cell.Flag[] flags, float?[] heights, int[] headers,
     var settings=new PatcherSettings();settings.CELL.FlagsMerge=true;settings.CELL.WaterHeight=true;
     var output=new SkyrimMod(ModKey.FromNameAndExtension("PartialCellOutput.esp"),SkyrimRelease.SkyrimSE);
     var writer=Console.Out;
-    try { Console.SetOut(TextWriter.Null);new PatcherEngine(state,output,settings).Run(); }
+    using var log = new StringWriter();
+    try { Console.SetOut(log);new PatcherEngine(state,output,settings).Run(); }
     finally { Console.SetOut(writer); }
     var result=output.EnumerateMajorRecords<ICellGetter>().SingleOrDefault() ?? mods[^1].EnumerateMajorRecords<ICellGetter>().Single();
     if(result.Flags!=expectedFlags || result.WaterHeight!=expectedHeight)
         throw new Exception($"{name}: got {result.Flags}, {result.WaterHeight}; expected {expectedFlags}, {expectedHeight}");
+    if (expectedWarning is { } warn && log.ToString().Contains("REVIEW CELL water:") != warn)
+        throw new Exception($"{name}: incorrect water diagnostic");
     Console.WriteLine($"PASS: {name}");
 }

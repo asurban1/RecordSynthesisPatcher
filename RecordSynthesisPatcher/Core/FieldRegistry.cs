@@ -8,8 +8,8 @@ using RecordSynthesisPatcher.Settings;
 
 namespace RecordSynthesisPatcher.Core;
 
-// The registry is split by action so the generic modules remain completely
-// unaware of Skyrim record types and fields.
+// The registry is split by action. Field-level safety policies are applied
+// after registration, before any generic forwarding or merging runs.
 public static partial class FieldRegistry
 {
     public static IEnumerable<IFieldBinding> CreateBindings(
@@ -30,7 +30,9 @@ public static partial class FieldRegistry
         RegisterWeaponCriticalData(bindings, settings, forwarders);
         RegisterWeaponGameData(bindings, settings, forwarders);
 
-        return bindings;
+        foreach (var binding in bindings.Where(b => MergeSafetyPolicy.PreserveWinner(b.FieldName, settings.MergeSafety)))
+            Console.WriteLine($"Preserving winning source: {binding.FieldName} (merge safety policy)");
+        return bindings.Where(b => !MergeSafetyPolicy.PreserveWinner(b.FieldName, settings.MergeSafety));
     }
 
     private static void AddForward<TRecord, TGetter, TValue>(

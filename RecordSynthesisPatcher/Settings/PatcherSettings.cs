@@ -11,6 +11,7 @@ namespace RecordSynthesisPatcher.Settings;
 public sealed class PatcherSettings
 {
     public GeneralSettings General = new();
+    public MergeSafetySettings MergeSafety = new();
     public AactForwardingSettings AACT = new();
     public AchrForwardingSettings ACHR = new();
     public ActiForwardingSettings ACTI = new();

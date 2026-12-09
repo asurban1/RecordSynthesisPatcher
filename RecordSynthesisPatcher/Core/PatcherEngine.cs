@@ -99,6 +99,7 @@ public sealed class PatcherEngine
             module.Complete(_services);
 
         CellOutputValidator.Validate(_services.PatchMod);
+        LeveledListOutputValidator.Validate(_services.PatchMod);
 
         Console.WriteLine(
             $"Cached plugin-chain topologies: {_services.Graphs.CachedTopologyCount:N0}");

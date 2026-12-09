@@ -32,7 +32,9 @@ public static partial class FieldRegistry
             record => (ulong)record.Configuration.Flags,
             (record, value) =>
                 record.Configuration.Flags = (NpcConfiguration.Flag)value,
-            EnumMask<NpcConfiguration.Flag>(),
+            settings.MergeSafety.PreserveWinningNpcAppearance
+                ? EnumMask<NpcConfiguration.Flag>() & ~(ulong)NpcConfiguration.Flag.Female
+                : EnumMask<NpcConfiguration.Flag>(),
             mergers);
 
         AddFlagMerge<INpc, INpcGetter>(
@@ -40,7 +42,9 @@ public static partial class FieldRegistry
             "NPC_.Configuration.TemplateFlags",
             record => (ulong)record.Configuration.TemplateFlags,
             (record, value) => record.Configuration.TemplateFlags = (NpcConfiguration.TemplateFlag)value,
-            EnumMask<NpcConfiguration.TemplateFlag>(), mergers);
+            settings.MergeSafety.PreserveWinningNpcAppearance
+                ? EnumMask<NpcConfiguration.TemplateFlag>() & ~(ulong)NpcConfiguration.TemplateFlag.Traits
+                : EnumMask<NpcConfiguration.TemplateFlag>(), mergers);
 
         RegisterBipedBodyTemplateFlags(bindings, settings, mergers);
     }

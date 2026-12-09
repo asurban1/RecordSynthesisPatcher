@@ -41,7 +41,68 @@ No manual download, Visual Studio project setup, or compilation is necessary.
 - Respects intentional changes and removals made by descendant plugins.
 - Registers compatible fields across every supported record type that exposes them.
 
-### Forwarding behavior
+### Merge safety policies (enabled by default)
+
+The **MergeSafety** settings take precedence over individual field switches,
+including switches in existing settings files. RSP does not assume every list
+is an inventory. These groups retain the **last pre-RSP winning record's**
+complete choice, even when it restores the original value:
+
+- NPC head parts and registered appearance fields (hair color, head texture,
+  texture lighting, race, weight, skin/worn armor, template), plus the Female
+  and template Traits bits. Face morphs and tint layers are already copied from
+  the winner. RSP does not select or generate FaceGen assets; the installed
+  meshes/textures still need to match the winning appearance.
+- Armor armatures, biped body slots/type, race, and template armor. Compatible
+  additions should be resolved in an upstream compatibility patch rather than
+  inferred by combining potentially overlapping armor addons.
+- Outfit items, including deliberately empty outfits and equipment substitutions.
+- Recipe ingredients, including quantities and deliberately empty ingredient
+  lists. Other recipe fields retain their existing configured behavior.
+- INFO shared-response links and local responses. Local responses already come
+  from the winner; preserving the link keeps the two together. Intentionally
+  empty winning INFOs remain valid. If RSP itself removes the last response path,
+  it stops before writing output, even with the conservative policy disabled.
+
+The five `PreserveWinning...` switches can opt a group back into legacy behavior.
+They do **not** change the global branch resolver. Containers still merge
+independent additions and respect branch removals and quantities.
+
+`ResolvedFields` accepts exact registry field names (for example
+`CELL.WaterHeight`), making the winning value authoritative for that field.
+Names are printed in the run log. This is field-level authority for all records,
+not a FormID exception or an inferred plugin-name priority. It does not choose
+an earlier source; put a resolved compatibility patch last when needed.
+
+`WinningKeywordFamilyPrefixes` defaults to the naming conventions `ArmorMaterial`
+and `WeapMaterial`. Keywords matching these configurable, case-insensitive
+prefixes retain the winner's entire family; unrelated keywords still merge.
+This includes preserving multiple materials deliberately present in the winner.
+Remove a prefix to allow ordinary merging for that family, or add a convention
+used by other mods. Unresolved keywords and keywords outside these conventions
+are not classified automatically. There are no record IDs or plugin-name rules.
+
+Every emitted/seeded LVLI, LVLN, and LVSP is checked for the 255-entry capacity
+before output is written. Oversized output aborts with record identities and
+counts. RSP does not truncate entries or split lists (splitting can change their
+distribution). This validates output, not every untouched input plugin. A failed
+run does not remove older output files: do not mistake those for a successful
+new patch.
+
+`WarnOnNovelWaterCombination` reports synthesized CELL water flag/height/type
+combinations absent from all full source versions. Partial Forms cannot justify
+a combination. These are review warnings, not proof of an error, and are not
+automatically repaired.
+
+Regression checks:
+
+```powershell
+dotnet run --project tests/MergeSafetyRegression/MergeSafetyRegression.csproj
+dotnet run --project tests/ContainerMergeRegression/ContainerMergeRegression.csproj
+dotnet run --project tests/PartialCellRegression/PartialCellRegression.csproj
+```
+
+### Ordinary forwarding behavior
 
 Forwarding is deliberately narrow: it repairs a field that was reset to its
 inherited baseline by the winning record. For example, if one plugin changes a

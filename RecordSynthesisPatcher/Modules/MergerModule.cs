@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Mutagen.Bethesda.Plugins;
+using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
+using Mutagen.Bethesda.Skyrim;
 using RecordSynthesisPatcher.Core;
 
 namespace RecordSynthesisPatcher.Modules;
@@ -186,6 +189,16 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
 
         foreach (object key in allKeys)
         {
+            // Material families are complete winning choices, not independent
+            // inventory additions. Unknown/unresolved keywords keep normal logic.
+            if (typeof(TEntry) == typeof(IFormLinkGetter<IKeywordGetter>) &&
+                key is FormKey keywordKey &&
+                item.Services.State.LinkCache.TryResolve<IKeywordGetter>(keywordKey, out var keyword) &&
+                keyword.EditorID is { } editorId &&
+                item.Services.Settings.MergeSafety.WinningKeywordFamilyPrefixes.Any(prefix =>
+                    !string.IsNullOrWhiteSpace(prefix) && editorId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+                continue;
+
             BranchValueResolution<EntryState> resolution =
                 BranchValueResolver.Resolve(
                     item.GetResolutionTopology(),
