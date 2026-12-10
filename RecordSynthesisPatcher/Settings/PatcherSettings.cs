@@ -185,6 +185,9 @@ public sealed class PatcherSettings
 
 public sealed class GeneralSettings
 {
+    [SynthesisSettingName("FormID Blacklist")]
+    public List<string> FormIdBlacklist = new();
+
     public int ProgressInterval = 250_000;
     public bool VerboseRecordLogging = false;
 }

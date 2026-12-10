@@ -41,6 +41,36 @@ No manual download, Visual Studio project setup, or compilation is necessary.
 - Respects intentional changes and removals made by descendant plugins.
 - Registers compatible fields across every supported record type that exposes them.
 
+### FormID blacklist
+
+**General → FormID Blacklist** is an empty-by-default text list. Enter full
+eight-digit hexadecimal FormIDs as shown in xEdit, without plugin names:
+
+```text
+000D9F89
+0003FFFE
+FE03C8A6
+```
+
+Add one ID per list entry; pasted whitespace/newline-separated IDs also work.
+Upper/lowercase and an optional `0x` prefix are accepted. Duplicate IDs are
+processed once. Invalid IDs (including null and dynamic `FF` IDs) and unmatched
+IDs generate warnings rather than blocking unrelated records.
+
+IDs are resolved against **this run's input load order**, with separate full
+and light-plugin indexes. If the input order differs from xEdit's loaded order,
+or you reorder plugins, an ID can identify a different record. Check the
+`BLACKLIST matched` lines: they show the supplied full ID, resolved origin
+plugin/record, and EditorID. `SKIPPED blacklist` logs actual processing skips;
+neither message requires verbose logging.
+
+Matching records bypass all RSP field actions and record finalizers. Other
+records still process, including records that reference a blacklisted record.
+The blacklist does not delete or undo records supplied by an earlier patcher or
+seed plugin, and does not bypass final output validation. Parent records may
+still be copied as structural context when patching their children. The list
+is separate for each RSP configuration (for example INNER and OUTER).
+
 ### Field settings and additional safeguards
 
 The original field checkboxes control forwarding and merging. There are no
@@ -103,6 +133,7 @@ Regression checks:
 dotnet run --project tests/MergeSafetyRegression/MergeSafetyRegression.csproj
 dotnet run --project tests/ContainerMergeRegression/ContainerMergeRegression.csproj
 dotnet run --project tests/PartialCellRegression/PartialCellRegression.csproj
+dotnet run --project tests/BlacklistRegression/BlacklistRegression.csproj
 ```
 
 ### Ordinary forwarding behavior

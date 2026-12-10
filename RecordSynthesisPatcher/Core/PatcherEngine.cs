@@ -14,6 +14,7 @@ namespace RecordSynthesisPatcher.Core;
 public sealed class PatcherEngine
 {
     private readonly PatcherServices _services;
+    private FormIdBlacklist? _blacklist;
 
     public PatcherEngine(
         IPatcherState<ISkyrimMod, ISkyrimModGetter> state,
@@ -26,6 +27,7 @@ public sealed class PatcherEngine
     public void Run()
     {
         var stopwatch = Stopwatch.StartNew();
+        _blacklist = new FormIdBlacklist(_services.Settings.General.FormIdBlacklist, _services.State.LinkCache);
         var modules = DiscoverModules();
 
         Console.WriteLine("========================================");
@@ -183,6 +185,9 @@ public sealed class PatcherEngine
             foreach (var record in mod.EnumerateMajorRecords<TGetter>())
             {
                 if (!seen.Add(record.FormKey) || record.IsDeleted)
+                    continue;
+
+                if (_blacklist!.ShouldSkip(record.FormKey))
                     continue;
 
                 winners++;
