@@ -140,10 +140,32 @@ for (int m = 1; m < 3; m++)
     mods[m].LeveledItems.Add(copy);
 }
 settings.LVLI.EntriesMerge = true;
-bool overflowRejected = false;
-try { Run(mods, settings); }
-catch (Exception ex) { overflowRejected = ex.ToString().Contains("256 entries"); }
-Check(overflowRejected, "engine rejects overflow created by merging valid lists");
+string skipLog = "";
+var skipped = Run(mods, settings, log => skipLog = log);
+Check(skipped.LeveledItems.Count == 0, "overflow merge creates no override");
+Check(skipLog.Contains("SKIPPED overflow merge:") && skipLog.Contains(list.FormKey.ToString()) &&
+    skipLog.Contains("merged=256") && skipLog.Contains("winningEntries=128"), "skipped FormID and counts logged without verbose mode");
+list.EditorID = "OriginalList";
+mods[1].LeveledItems.Single().EditorID = "ForwardedList";
+mods[2].LeveledItems.Single().EditorID = "OriginalList";
+settings.LVLI.EditorID = true;
+var otherFields = Run(mods, settings);
+Check(otherFields.LeveledItems.Single().EditorID == "ForwardedList" &&
+    otherFields.LeveledItems.Single().Entries!.Count == 128, "overflow preserves winning entries and unrelated field edits");
+Check(otherFields.LeveledItems.Single().Entries!.Select(e => e.Data!.Level).SequenceEqual(
+    mods[2].LeveledItems.Single().Entries!.Select(e => e.Data!.Level)), "winning entry order and data unchanged");
+// Exactly 255 still merges; the guard must not reject the boundary.
+mods[1].LeveledItems.Single().Entries!.RemoveAt(0);
+var boundary = Run(mods, settings, log => skipLog = log);
+Check(boundary.LeveledItems.Single().Entries!.Count == 255 && !skipLog.Contains("SKIPPED overflow merge:"), "255-entry merged list is allowed");
+// A separate small list still merges during a run with an overflowing list.
+var small = mods[0].LeveledItems.AddNew(); small.Entries = new();
+var smallSource = small.DeepCopy(); smallSource.Entries!.Add(mods[1].LeveledItems.First().Entries![0].DeepCopy());
+mods[1].LeveledItems.Add(smallSource); mods[2].LeveledItems.Add(small.DeepCopy());
+mods[1].LeveledItems.First().Entries!.Add(mods[1].LeveledItems.First().Entries![0].DeepCopy());
+var mixed = Run(mods, settings);
+Check(mixed.LeveledItems.Single(l => l.FormKey == small.FormKey).Entries!.Count == 1 &&
+    mixed.LeveledItems.Single(l => l.FormKey == list.FormKey).Entries!.Count == 128, "overflow does not stop other lists merging");
 settings.LVLI.EntriesMerge = false;
 
 foreach (int size in new[] { 0, 255, 256, 296, 325 })
@@ -159,7 +181,7 @@ foreach (string kind in new[] { "LVLI", "LVLN", "LVSP" })
 }
 Console.WriteLine($"Passed {assertions} merge-safety assertions.");
 
-static SkyrimMod Run(SkyrimMod[] mods, PatcherSettings settings)
+static SkyrimMod Run(SkyrimMod[] mods, PatcherSettings settings, Action<string>? captureLog = null)
 {
     using var cache = mods.Cast<ISkyrimModGetter>().ToImmutableLinkCache();
 #pragma warning disable CS0618
@@ -169,7 +191,8 @@ static SkyrimMod Run(SkyrimMod[] mods, PatcherSettings settings)
     type.GetField("<LinkCache>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(state, cache);
     var output = new SkyrimMod(ModKey.FromNameAndExtension("SafetyOutput.esp"), SkyrimRelease.SkyrimSE);
     var console = Console.Out;
-    try { Console.SetOut(TextWriter.Null); new PatcherEngine(state, output, settings).Run(); }
-    finally { Console.SetOut(console); }
+    using var log = new StringWriter();
+    try { Console.SetOut(log); new PatcherEngine(state, output, settings).Run(); }
+    finally { Console.SetOut(console); captureLog?.Invoke(log.ToString()); }
     return output;
 }

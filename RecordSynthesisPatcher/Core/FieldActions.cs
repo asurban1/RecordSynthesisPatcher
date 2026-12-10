@@ -79,7 +79,8 @@ public sealed class MergeField<TRecord, TGetter, TEntry>
         bool preserveMultiplicity = false,
         Func<TEntry, int>? getQuantity = null,
         Func<TEntry, int, TEntry>? withQuantity = null,
-        bool preserveAgreedContents = false)
+        bool preserveAgreedContents = false,
+        int? maxEntries = null)
     {
         Name = name;
         Read = read;
@@ -91,6 +92,7 @@ public sealed class MergeField<TRecord, TGetter, TEntry>
         GetQuantity = getQuantity;
         WithQuantity = withQuantity;
         PreserveAgreedContents = preserveAgreedContents;
+        MaxEntries = maxEntries;
     }
 
     public string Name { get; }
@@ -103,6 +105,7 @@ public sealed class MergeField<TRecord, TGetter, TEntry>
     public Func<TEntry, int>? GetQuantity { get; }
     public Func<TEntry, int, TEntry>? WithQuantity { get; }
     public bool PreserveAgreedContents { get; }
+    public int? MaxEntries { get; }
 }
 
 public sealed class FlagMergeField<TRecord, TGetter>

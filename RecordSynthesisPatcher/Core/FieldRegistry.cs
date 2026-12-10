@@ -168,7 +168,8 @@ public static partial class FieldRegistry
         Action<TRecord> clear,
         Action<TRecord, TEntry> add,
         IReadOnlyList<IMergingActionModule> mergers,
-        bool preserveMultiplicity = false)
+        bool preserveMultiplicity = false,
+        int? maxEntries = null)
         where TRecord : class, IMajorRecord, TGetter
         where TGetter : class, IMajorRecordGetter
     {
@@ -177,7 +178,7 @@ public static partial class FieldRegistry
 
         var field = new MergeField<TRecord, TGetter, TEntry>(
             name, read, entry => getKey(entry), key => key is not null,
-            clear, add, preserveMultiplicity);
+            clear, add, preserveMultiplicity, maxEntries: maxEntries);
 
         foreach (var merger in mergers)
         {

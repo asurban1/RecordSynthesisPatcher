@@ -224,7 +224,8 @@ public static partial class FieldRegistry
                 record.Entries.Add(entry.DeepCopy());
             },
             mergers,
-            preserveMultiplicity: true);
+            preserveMultiplicity: true,
+            maxEntries: byte.MaxValue);
 
         AddMergeByKey<ILeveledNpc, ILeveledNpcGetter, ILeveledNpcEntryGetter, LeveledEntryKey?>(
             bindings, settings.LVLN.EntriesMerge, "LVLN.Entries",
@@ -236,7 +237,7 @@ public static partial class FieldRegistry
                 record.Entries ??= new ExtendedList<LeveledNpcEntry>();
                 record.Entries.Add(entry.DeepCopy());
             },
-            mergers);
+            mergers, maxEntries: byte.MaxValue);
 
         AddMergeByKey<ILeveledSpell, ILeveledSpellGetter, ILeveledSpellEntryGetter, LeveledEntryKey?>(
             bindings, settings.LVSP.EntriesMerge, "LVSP.Entries",
@@ -248,7 +249,7 @@ public static partial class FieldRegistry
                 record.Entries ??= new ExtendedList<LeveledSpellEntry>();
                 record.Entries.Add(entry.DeepCopy());
             },
-            mergers);
+            mergers, maxEntries: byte.MaxValue);
 
         AddMerge<IMagicEffect, IMagicEffectGetter, IFormLinkGetter<IMagicEffectGetter>>(
             bindings, settings.MGEF.CounterEffectsMerge, "MGEF.CounterEffects",

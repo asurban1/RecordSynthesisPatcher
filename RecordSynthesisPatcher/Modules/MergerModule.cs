@@ -16,6 +16,7 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
 {
     private readonly Dictionary<string, FieldTotals> _totalsByField =
         new(StringComparer.Ordinal);
+    private int _overflowSkips;
 
     public override string Name => "Merge configured record collections";
     public override int Order => 200;
@@ -30,8 +31,9 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
         if (changes is null)
             return;
 
-        TRecord patchRecord = item.GetOrAddOverride();
-        field.Clear(patchRecord);
+        // Stage the exact result before touching the output. Count duplicates
+        // and invalid-key entries too: both still occupy serialized entries.
+        var mergedEntries = new List<TEntry>();
 
         // Rebuild from the winner so its order and entry payloads remain
         // authoritative, excluding only explicit removal decisions.
@@ -46,12 +48,12 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
                 object? key = field.GetKey(entry);
                 if (!field.IsValidKey(key))
                 {
-                    field.Add(patchRecord, entry);
+                    mergedEntries.Add(entry);
                     continue;
                 }
                 object resolutionKey = GetResolutionKey(key!, occurrences);
                 if (!changes.Removals.Contains(resolutionKey))
-                    field.Add(patchRecord, changes.Replacements.TryGetValue(resolutionKey, out TEntry? replacement)
+                    mergedEntries.Add(changes.Replacements.TryGetValue(resolutionKey, out TEntry? replacement)
                         ? replacement : entry);
             }
         }
@@ -59,7 +61,22 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
         // Independent additions follow winner entries in descending plugin
         // priority, retaining their order inside each source plugin.
         foreach (Addition<TEntry> addition in changes.Additions)
-            field.Add(patchRecord, addition.Entry);
+            mergedEntries.Add(addition.Entry);
+
+        if (field.MaxEntries is { } limit && mergedEntries.Count > limit)
+        {
+            _overflowSkips++;
+            Console.WriteLine($"SKIPPED overflow merge: {field.Name} FormID={item.Winner.FormKey} " +
+                $"EditorID={item.Winner.EditorID ?? "<none>"} merged={mergedEntries.Count} limit={limit} " +
+                $"winner={item.WinningPlugin} winningEntries={field.Read(item.Winner)?.Count ?? 0}. " +
+                "Winning entries retained; no entries truncated. Other fields and records still process.");
+            return;
+        }
+
+        TRecord patchRecord = item.GetOrAddOverride();
+        field.Clear(patchRecord);
+        foreach (TEntry entry in mergedEntries)
+            field.Add(patchRecord, entry);
 
         if (!_totalsByField.TryGetValue(field.Name, out FieldTotals? totals))
         {
@@ -79,6 +96,8 @@ public sealed class MergerModule : PatcherModule, IMergingActionModule
 
     public override void Complete(PatcherServices services)
     {
+        if (_overflowSkips > 0)
+            Console.WriteLine($"Merging: {_overflowSkips:N0} over-capacity entry merges skipped; see SKIPPED overflow merge lines for FormIDs.");
         if (_totalsByField.Count == 0)
             Console.WriteLine("Merging: no collection changes were needed.");
 

@@ -78,10 +78,17 @@ Remove a prefix to allow ordinary merging for that family, or add a convention
 used by other mods. Unresolved keywords and keywords outside these conventions
 are not classified automatically. There are no record IDs or plugin-name rules.
 
-Every emitted/seeded LVLI, LVLN, and LVSP is checked for the 255-entry capacity
-before output is written. Oversized output aborts with record identities and
-counts. RSP does not truncate entries or split lists (splitting can change their
-distribution). This validates output, not every untouched input plugin. A failed
+LVLI, LVLN, and LVSP entry merges are staged before changing the output. If the
+result would exceed 255 entries, RSP skips that record's **entries merge** and
+keeps the winning entries intact. Other fields and other lists still process.
+Each skip always logs `SKIPPED overflow merge`, the FormID with origin plugin,
+EditorID, proposed count, winning count, and winning plugin, even without verbose
+logging. No entries are truncated and no sublists are generated.
+
+Every emitted/seeded leveled list is also checked before output is written.
+Already oversized winning/seeded output still aborts with record identities and
+counts: skipping a merge cannot repair an invalid source list. This validates
+output, not every untouched input plugin. A failed
 run does not remove older output files: do not mistake those for a successful
 new patch.
 
