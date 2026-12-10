@@ -12,13 +12,9 @@ using Newtonsoft.Json;
 
 int assertions = 0;
 void Check(bool ok, string name) { if (!ok) throw new Exception(name); assertions++; Console.WriteLine("PASS: " + name); }
-var defaults = JsonConvert.DeserializeObject<PatcherSettings>("{\"NPC_\":{\"HeadPartsMerge\":true}}")!;
-Check(defaults.MergeSafety.PreserveWinningNpcAppearance, "old settings receive safety defaults");
-foreach (var field in new[] { "NPC_.HeadParts", "NPC_.HairColor", "NPC_.HeadTexture", "NPC_.Race", "NPC_.Weight", "ARMO.Armature", "ARMO.BipedBodyTemplate.FirstPersonFlags", "OTFT.Items", "COBJ.Items", "INFO.ResponseData" })
-    Check(MergeSafetyPolicy.PreserveWinner(field, defaults.MergeSafety), "winning authority: " + field);
-Check(!MergeSafetyPolicy.PreserveWinner("CONT.Items", defaults.MergeSafety), "containers retain merging");
-defaults.MergeSafety.ResolvedFields.Add("CELL.WaterHeight");
-Check(MergeSafetyPolicy.PreserveWinner("CELL.WaterHeight", defaults.MergeSafety), "explicit resolved-field authority");
+var defaults = JsonConvert.DeserializeObject<PatcherSettings>("{\"NPC_\":{\"HeadPartsMerge\":true},\"MergeSafety\":{\"PreserveWinningNpcAppearance\":true,\"ResolvedFields\":[\"NPC_.HeadParts\"]}}")!;
+var bindings = FieldRegistry.CreateBindings(defaults, new IPatcherModule[] { new RecordSynthesisPatcher.Modules.MergerModule() }).ToArray();
+Check(bindings.Any(b => b.FieldName == "NPC_.HeadParts"), "obsolete safety settings cannot veto enabled field");
 
 var mods = Enumerable.Range(0, 3).Select(i => new SkyrimMod(ModKey.FromNameAndExtension($"Safety{i}.esp"), SkyrimRelease.SkyrimSE)).ToArray();
 for (int i = 1; i < mods.Length; i++) mods[i].ModHeader.MasterReferences.Add(new MasterReference { Master = mods[0].ModKey });
@@ -70,7 +66,17 @@ settings.ARMO.ArmatureMerge = settings.ARMO.EditorID = settings.ARMO.BipedBodyTe
 settings.COBJ.ItemsMerge = settings.COBJ.EditorID = true;
 settings.OTFT.ItemsMerge = settings.OTFT.EditorID = true;
 settings.WEAP.KeywordsMerge = settings.WEAP.EditorID = true;
-settings.INFO.ResponseData = settings.INFO.EditorID = true;
+settings.INFO.EditorID = true;
+var enabled = Run(mods, settings);
+Check(enabled.Npcs.Single().HeadParts.Single().FormKey == headB, "checked head-part merge works");
+Check(enabled.Npcs.Single().Configuration.Flags.HasFlag(NpcConfiguration.Flag.Female), "checked NPC flags include Female");
+Check(enabled.Armors.Single().Armature.Single().FormKey == addonB, "checked armature merge works");
+Check(enabled.Armors.Single().BodyTemplate!.FirstPersonFlags == BipedObjectFlag.Hands, "checked body-slot merge works");
+Check(enabled.Outfits.Single().Items!.Single().FormKey == b, "checked outfit merge works");
+Check(enabled.ConstructibleObjects.Single().Items!.Count == 2, "checked recipe merge works");
+settings.NPC_.HeadPartsMerge = settings.NPC_.ConfigurationFlagsMerge = false;
+settings.ARMO.ArmatureMerge = settings.ARMO.BipedBodyTemplateFirstPersonFlagsMerge = false;
+settings.COBJ.ItemsMerge = settings.OTFT.ItemsMerge = false;
 var output = Run(mods, settings);
 Check(output.Npcs.Single().HeadParts.Single().FormKey == headA, "NPC head-part restoration not undone");
 Check(!output.Npcs.Single().Configuration.Flags.HasFlag(NpcConfiguration.Flag.Female), "NPC sex stays with winning appearance");
@@ -94,21 +100,25 @@ try
 }
 finally { File.Delete(path); Directory.Delete(directory); }
 
-settings.MergeSafety.PreserveWinningDialogueResponses = false;
+settings.INFO.ResponseData = true;
 bool lostResponseRejected = false;
 try { Run(mods, settings); }
 catch (Exception ex) { lostResponseRejected = ex.ToString().Contains("Unsafe INFO output"); }
-Check(lostResponseRejected, "newly response-less dialogue rejected even in legacy mode");
-settings.MergeSafety.PreserveWinningDialogueResponses = true;
+Check(lostResponseRejected, "enabled response forwarding still checked for loss of last response");
+// Forwarding remains available when local responses provide a response path.
+mods[2].DialogTopics.Single().Responses.Single().Responses.Add(new DialogResponse());
+Check(Run(mods, settings).EnumerateMajorRecords<IDialogResponsesGetter>().Single().ResponseData.FormKey.IsNull, "checked response forwarding works when local response remains");
+mods[2].DialogTopics.Single().Responses.Single().Responses.Clear();
+settings.INFO.ResponseData = false;
 var winningInfo = mods[2].DialogTopics.Single().Responses.Single();
 winningInfo.ResponseData.SetTo(FormKey.Null);
 Check(Run(mods, settings).EnumerateMajorRecords<IDialogResponsesGetter>().Single().ResponseData.FormKey.IsNull, "intentional empty winning INFO retained");
 winningInfo.ResponseData.SetTo(sharedKey);
 
-// Explicit authority applies even to original-valued fields, without knowing a plugin name.
-settings.MergeSafety.ResolvedFields.Add("NPC_.EditorID");
+// Unchecking a field, not a separate authority layer, preserves the winner.
+settings.NPC_.EditorID = false;
 var resolved = Run(mods, settings);
-Check(resolved.Npcs.Count == 0, "resolved field cannot be overwritten by older branch");
+Check(resolved.Npcs.Count == 0, "unchecked fields produce no NPC override");
 
 // A winner may intentionally carry multiple material keywords: retain both.
 mods[2].Weapons.Single().Keywords!.Add(new FormLink<IKeywordGetter>(materialA.FormKey));

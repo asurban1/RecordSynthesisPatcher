@@ -41,38 +41,34 @@ No manual download, Visual Studio project setup, or compilation is necessary.
 - Respects intentional changes and removals made by descendant plugins.
 - Registers compatible fields across every supported record type that exposes them.
 
-### Merge safety policies (enabled by default)
+### Field settings and additional safeguards
 
-The **MergeSafety** settings take precedence over individual field switches,
-including switches in existing settings files. RSP does not assume every list
-is an inventory. These groups retain the **last pre-RSP winning record's**
-complete choice, even when it restores the original value:
+The original field checkboxes control forwarding and merging. There are no
+`PreserveWinning...` overrides or `ResolvedFields` vetoes. Obsolete values for
+those removed settings in saved JSON are ignored; enabled field options work
+again. RSP does not automatically uncheck any saved options.
 
-- NPC head parts and registered appearance fields (hair color, head texture,
-  texture lighting, race, weight, skin/worn armor, template), plus the Female
-  and template Traits bits. Face morphs and tint layers are already copied from
-  the winner. RSP does not select or generate FaceGen assets; the installed
-  meshes/textures still need to match the winning appearance.
-- Armor armatures, biped body slots/type, race, and template armor. Compatible
-  additions should be resolved in an upstream compatibility patch rather than
-  inferred by combining potentially overlapping armor addons.
-- Outfit items, including deliberately empty outfits and equipment substitutions.
-- Recipe ingredients, including quantities and deliberately empty ingredient
-  lists. Other recipe fields retain their existing configured behavior.
-- INFO shared-response links and local responses. Local responses already come
-  from the winner; preserving the link keeps the two together. Intentionally
-  empty winning INFOs remain valid. If RSP itself removes the last response path,
-  it stops before writing output, even with the conservative policy disabled.
+To preserve the winning source's complete choices, uncheck these options:
 
-The five `PreserveWinning...` switches can opt a group back into legacy behavior.
-They do **not** change the global branch resolver. Containers still merge
-independent additions and respect branch removals and quantities.
+- NPC_: **Head Parts — Merge**. Also review appearance forwarding (hair color,
+  head texture, texture lighting, race, weight, worn armor, template) and
+  Configuration Flags/Template Flags merging if preserving an appearance set.
+- ARMO: **Armature — Merge**. Also review body-slot/type, race, and template
+  armor options if keeping them coherent with that armature list.
+- OTFT: **Items — Merge** to avoid combining replacement outfits.
+- COBJ: **Items — Merge** to avoid combining alternative recipe ingredients.
+- INFO: **Response Data** to retain the winning shared-response link.
 
-`ResolvedFields` accepts exact registry field names (for example
-`CELL.WaterHeight`), making the winning value authoritative for that field.
-Names are printed in the run log. This is field-level authority for all records,
-not a FormID exception or an inferred plugin-name priority. It does not choose
-an earlier source; put a resolved compatibility patch last when needed.
+These features remain available when checked. Containers still merge independent
+additions and respect branch removals and quantities. RSP does not select or
+generate FaceGen assets; meshes/textures must match the chosen NPC appearance.
+
+Dialogue validation remains active: if RSP removes a winning INFO's last response
+path (both the shared-response link and local responses are absent afterward),
+it stops before writing output. Intentionally empty winning INFOs remain valid.
+Response Data forwarding is still allowed when a local response remains.
+
+**MergeSafety** retains the additional keyword-family and water-warning settings:
 
 `WinningKeywordFamilyPrefixes` defaults to the naming conventions `ArmorMaterial`
 and `WeapMaterial`. Keywords matching these configurable, case-insensitive

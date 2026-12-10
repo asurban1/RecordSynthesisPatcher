@@ -20,7 +20,7 @@ public sealed class SemanticSafetyModule : PatcherModule,
         bool HasResponse(IDialogResponsesGetter record) =>
             !record.ResponseData.FormKey.IsNull || record.Responses.Count > 0;
         // Intentionally empty winning INFOs are valid. Only reject loss introduced
-        // by this run, regardless of whether the conservative policy is enabled.
+        // by this run. Field settings control forwarding, not this validation.
         if (HasResponse(item.Winner) && !HasResponse(output))
             throw new InvalidOperationException($"Unsafe INFO output: {output.FormKey} lost both its shared-response link " +
                 $"and local responses (winner {item.WinningPlugin}). RSP stopped before writing output.");
